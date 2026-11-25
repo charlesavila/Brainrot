@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Brainrot")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9569ee683963f88356751f9e77e12df01abaf817")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+853dde3b979c8c27367696aea0b60e2162b2559e")]
 [assembly: System.Reflection.AssemblyProductAttribute("Brainrot")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Brainrot")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

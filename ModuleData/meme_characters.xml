@@ -402,7 +402,7 @@
              covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
     </ItemComponent>
   </Item>
-  <Item id="Barbarian_body_armor" name="Barbarian Costume" mesh="barbarian"
+  <Item id="Barbarian_body_armor" name="Barbarian Costume" mesh="barb"
         culture="Culture.battania" weight="0" appearance="1" is_merchandise="true" Type="BodyArmor">
     <ItemComponent>
       <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
@@ -439,6 +439,139 @@
   </Item>
   <Item id="Dio_body_armor" name="Dio Costume" mesh="dio"
         culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="true" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="minion_body_armor" name="Minion Costume" mesh="minion"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Handsome_Squidward_body_armor" name="Handsome Squidward Costume" mesh="handsomesquidward"
+        culture="Culture.vlandia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Hog_Rider_body_armor" name="Hog Rider Costume" mesh="hogrider"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Jotaro_Kujo_body_armor" name="Jotaro Kujo Costume" mesh="jotarokujo"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Kermit_The_Frog_body_armor" name="Kermit The Frog Costume" mesh="kermit"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Kowalski_body_armor" name="Kowalski Costume" mesh="kowalski"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Linguini_body_armor" name="Linguini Costume" mesh="linguini"
+        culture="Culture.vlandia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Mort_body_armor" name="Mort Costume" mesh="mort"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Moto_Moto_body_armor" name="Moto Moto Costume" mesh="motomoto"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Oogway_body_armor" name="Oogway Costume" mesh="oogway"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Optimus_Prime_body_armor" name="Optimus Prime Costume" mesh="optimusprime"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Otis_body_armor" name="Otis Costume" mesh="otis"
+        culture="Culture.vlandia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Po_body_armor" name="Po Costume" mesh="po"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Private_body_armor" name="Private Costume" mesh="private"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Remy_body_armor" name="Remy Costume" mesh="remy"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Rico_body_armor" name="Rico Costume" mesh="rico"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Sans_body_armor" name="Sans Costume" mesh="sans"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Globglogabgalab_body_armor" name="Globglogabgalab Costume" mesh="globglogabgalab"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="Uganda_Knuckles_body_armor" name="Uganda Knuckles Costume" mesh="ugandaknuckles"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
     <ItemComponent>
       <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
              covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
