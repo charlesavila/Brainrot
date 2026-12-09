@@ -85,7 +85,7 @@
              mesh="plankton"
              troop_id="battanian_fian" />
 <Character id="Mr_Krabs"
-             display_name="Mr. Krabs"
+             display_name="Mr.Krabs"
              mesh="mrkrabs"
              troop_id="battanian_fian_champion" />
 <Character id="Roblox"
@@ -117,7 +117,7 @@
              mesh="waluigimesh"
              troop_id="battanian_raider" />
 <Character id="Dr_Phil"
-             display_name="Dr. Phil"
+             display_name="Dr.Phil"
              mesh="drphil"
              troop_id="battanian_trained_warrior" />
 <Character id="Barbarian"
@@ -337,7 +337,7 @@
              mesh="morty"
              troop_id="battanian_militia_spearman" />
 <Character id="mrbeast"
-             display_name="MrBeast"
+             display_name="Mr.Beast"
              mesh="mrbeast"
              troop_id="vlandian_banner_knight" />
 <Character id="naruto"
