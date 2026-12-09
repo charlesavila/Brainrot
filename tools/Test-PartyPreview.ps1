@@ -376,9 +376,24 @@ public static class BrainrotPreviewChecks
         var loadedCatalog = configType.GetMethod("Load").Invoke(null, null);
         var liveMappings = (IReadOnlyDictionary<string, string>)mappingsProperty.GetValue(loadedCatalog, null);
         var entries = catalog.SelectNodes("/BrainrotCharacters/Character").Cast<XmlElement>().ToArray();
-        Check(liveMappings.Count == entries.Length && entries.All(entry =>
+        var troopEntries = entries.Where(entry => !string.IsNullOrWhiteSpace(entry.GetAttribute("troop_id"))).ToArray();
+        Check(liveMappings.Count == troopEntries.Length && troopEntries.All(entry =>
             liveMappings[entry.GetAttribute("troop_id")] == entry.GetAttribute("id") + "_body_armor"),
             "All current mappings load unchanged from the catalog beside the module assembly");
+
+        var itemXml = new XmlDocument();
+        itemXml.Load(Path.Combine(moduleRoot, "ModuleData", "meme_characters.xml"));
+        var items = itemXml.SelectNodes("/Items/Item").Cast<XmlElement>()
+            .ToDictionary(item => item.GetAttribute("id"), StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in entries)
+        {
+            string itemId = entry.GetAttribute("id") + "_body_armor";
+            XmlElement item;
+            if (!items.TryGetValue(itemId, out item) || item.GetAttribute("Type") != "BodyArmor" ||
+                item.GetAttribute("mesh") != entry.GetAttribute("mesh"))
+                throw new Exception("Missing or mismatched costume item " + itemId);
+        }
+        Check(true, "All catalog entries have a matching body armor item and mesh name");
 
         string fixtureDirectory = Path.Combine(Path.GetTempPath(), "BrainrotConfigChecks-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(fixtureDirectory);
@@ -487,7 +502,7 @@ public static class BrainrotPreviewChecks
             prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "ActionLookupPrefix"));
         try
         {
-            RunTroopNameChecks(entries);
+            RunTroopNameChecks(troopEntries);
             SimulatedActionCount = 0;
             Preview.GetMethod("Install", Hidden).Invoke(null, null);
             Portraits.GetMethod("Install", Hidden).Invoke(null, null);

@@ -52,14 +52,16 @@ namespace Brainrot
                 string characterId = element.GetAttribute("id").Trim();
                 string meshName = element.GetAttribute("mesh").Trim();
                 string troopId = element.GetAttribute("troop_id").Trim();
-                if (!string.IsNullOrWhiteSpace(characterId) && !string.IsNullOrWhiteSpace(meshName))
-                    config.CharacterIds.Add(characterId);
-                if (string.IsNullOrWhiteSpace(characterId) ||
-                    string.IsNullOrWhiteSpace(meshName) || string.IsNullOrWhiteSpace(troopId))
+                if (characterId.Length == 0 || meshName.Length == 0)
                 {
-                    Debug.Print("Brainrot: ignored a Character with missing id, mesh, or troop_id.");
+                    Debug.Print("Brainrot: ignored a Character with missing id or mesh.");
                     continue;
                 }
+
+                config.CharacterIds.Add(characterId);
+                // Entries without a troop assignment are still available as hero skins.
+                if (troopId.Length == 0) continue;
+
                 if (config.replacements.ContainsKey(troopId))
                 {
                     Debug.Print("Brainrot: duplicate troop_id in character_replacements.xml: " + troopId);
