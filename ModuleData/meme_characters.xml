@@ -892,4 +892,46 @@
              covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
     </ItemComponent>
   </Item>
+  <Item id="ishowspeed_body_armor" name="IShowSpeed Costume" mesh="ishowspeed"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="macewindu_body_armor" name="Mace Windu Costume" mesh="macewindu"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="willsmith_body_armor" name="Will Smith Costume" mesh="willsmith"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="leviackerman_body_armor" name="Levi Ackerman Costume" mesh="leviackerman"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="generalgrevious_body_armor" name="General Grevious Costume" mesh="generalgrevious"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="gigachad_body_armor" name="Giga Chad Costume" mesh="gigachad"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
 </Items>
