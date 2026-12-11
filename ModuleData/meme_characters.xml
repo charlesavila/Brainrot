@@ -921,7 +921,7 @@
     </ItemComponent>
   </Item>
   <Item id="generalgrevious_body_armor" name="General Grevious Costume" mesh="generalgrevious"
-        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
     <ItemComponent>
       <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
              covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
@@ -929,6 +929,125 @@
   </Item>
   <Item id="gigachad_body_armor" name="Giga Chad Costume" mesh="gigachad"
         culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="cookiemonster_body_armor" name="Cookie Monster Costume" mesh="cookiemonster"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="crazyfrog_body_armor" name="Crazy Frog Costume" mesh="crazyfrog"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="daffyduck_body_armor" name="Daffy Duck Costume" mesh="daffyduck"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="demogorgan_body_armor" name="Demogorgan Costume" mesh="demogorgan"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="elmo_body_armor" name="Elmo Costume" mesh="elmo"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="goofy_body_armor" name="Goofy Costume" mesh="goofy"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="kanye_body_armor" name="Kanye Costume" mesh="kanye"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="tf2spy_body_armor" name="TF2 Spy Costume" mesh="spy"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="tf2scout_body_armor" name="TF2 Scout Costume" mesh="scout"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="pepe_body_armor" name="Pepe Costume" mesh="pepe"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="donaldtrump_body_armor" name="Donald Trump Costume" mesh="donaldtrump"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="yoda_body_armor" name="Yoda Costume" mesh="yoda"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="megamind_body_armor" name="Megamind Costume" mesh="megamind"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="adolfhitler_body_armor" name="Adolf Hitler Costume" mesh="adolfhitler"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="darthvader_body_armor" name="Darth Vader Costume" mesh="darthvader"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="gingerbreadman_body_armor" name="Gingerbread Man Costume" mesh="gingerbread"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="skipper_body_armor" name="Skipper Costume" mesh="skipper"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
     <ItemComponent>
       <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
              covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
