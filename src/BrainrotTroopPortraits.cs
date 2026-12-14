@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
+using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
+using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Recruitment;
 using TaleWorlds.Core;
 using TaleWorlds.ObjectSystem;
 
@@ -11,6 +14,9 @@ namespace Brainrot
     {
         private const string HarmonyId = "Brainrot.TroopPortraits";
         private static readonly HashSet<string> Reported = new HashSet<string>();
+        private static readonly MethodInfo RecruitmentPortraitFactory = AccessTools.DeclaredMethod(
+            typeof(CampaignUIHelper), nameof(CampaignUIHelper.GetCharacterCode),
+            new[] { typeof(CharacterObject), typeof(bool) });
         private static Harmony harmony;
 
         internal static void Install()
@@ -38,8 +44,14 @@ namespace Brainrot
                 var postfix = new HarmonyMethod(typeof(BrainrotTroopPortraits), nameof(AfterCharacterCode));
                 harmony.Patch(characterFactory, postfix: postfix);
                 harmony.Patch(partyFactory, postfix: postfix);
-                BrainrotPreviewLog.Write("Portrait hooks installed: CharacterCode.CreateFrom(character, equipment) " +
-                    "for troop-tree images and PartyCharacterVM.GetCharacterCode for party/upgrade icons.");
+                var recruitCard = AccessTools.DeclaredConstructor(typeof(RecruitVolunteerTroopVM), new[]
+                {
+                    typeof(RecruitVolunteerVM), typeof(CharacterObject), typeof(int),
+                    typeof(Action<RecruitVolunteerTroopVM>), typeof(Action<RecruitVolunteerTroopVM>)
+                });
+                harmony.Patch(recruitCard,
+                    transpiler: new HarmonyMethod(typeof(BrainrotTroopPortraits), nameof(ReplaceRecruitmentPortrait)));
+                BrainrotPreviewLog.Write("Portrait hooks installed for troop trees, party and upgrade lists, and recruitment cards.");
             }
             catch
             {
@@ -53,6 +65,19 @@ namespace Brainrot
             if (harmony == null) return;
             harmony.UnpatchAll(HarmonyId);
             harmony = null;
+        }
+
+        private static IEnumerable<CodeInstruction> ReplaceRecruitmentPortrait(IEnumerable<CodeInstruction> instructions)
+        {
+            return instructions.MethodReplacer(RecruitmentPortraitFactory,
+                AccessTools.DeclaredMethod(typeof(BrainrotTroopPortraits), nameof(CreateRecruitmentPortrait)));
+        }
+
+        private static CharacterCode CreateRecruitmentPortrait(CharacterObject character, bool useCivilian)
+        {
+            CharacterCode code = CampaignUIHelper.GetCharacterCode(character, useCivilian);
+            AfterCharacterCode(character, RecruitmentPortraitFactory, ref code);
+            return code;
         }
 
         private static void AfterCharacterCode([HarmonyArgument(0)] BasicCharacterObject character,

@@ -38,7 +38,8 @@ try {
         ([System.Reflection.Assembly]::Load('netstandard, Version=2.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51').Location)
     )
     foreach ($name in @('TaleWorlds.Library', 'TaleWorlds.ObjectSystem', 'TaleWorlds.SaveSystem', 'TaleWorlds.Core',
-            'TaleWorlds.CampaignSystem', 'TaleWorlds.Core.ViewModelCollection', 'TaleWorlds.Localization',
+            'TaleWorlds.CampaignSystem', 'TaleWorlds.CampaignSystem.ViewModelCollection',
+            'TaleWorlds.Core.ViewModelCollection', 'TaleWorlds.Localization',
             'TaleWorlds.Engine.GauntletUI', 'TaleWorlds.GauntletUI', 'TaleWorlds.ScreenSystem',
             'TaleWorlds.DotNet', 'TaleWorlds.Engine', 'TaleWorlds.MountAndBlade',
             'TaleWorlds.MountAndBlade.View', 'SandBox.GauntletUI', '0Harmony', 'Brainrot')) {
@@ -65,24 +66,51 @@ using System.Runtime.Serialization;
 using System.Xml;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.ViewModelCollection;
+using TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items;
+using TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages;
+using TaleWorlds.CampaignSystem.ViewModelCollection.GameMenu.Recruitment;
 using TaleWorlds.Core;
 using TaleWorlds.Core.ImageIdentifiers;
+using TaleWorlds.Core.ViewModelCollection;
+using TaleWorlds.Core.ViewModelCollection.Selector;
 using TaleWorlds.Engine;
 using TaleWorlds.Localization;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.View.Tableaus;
 using TaleWorlds.MountAndBlade.View.Tableaus.Thumbnails;
+using TaleWorlds.ObjectSystem;
 using Path = System.IO.Path;
 
 public static class BrainrotPreviewChecks
 {
     private static readonly Type Preview = Assembly.Load("Brainrot").GetType("Brainrot.BrainrotPartyPreview", true);
+    private static readonly Type EncyclopediaPreview = Preview.Assembly.GetType("Brainrot.BrainrotEncyclopediaPreview", true);
     private static readonly Type Portraits = Assembly.Load("Brainrot").GetType("Brainrot.BrainrotTroopPortraits", true);
     private static readonly Type Selector = Assembly.Load("Brainrot").GetType("Brainrot.BrainrotSkinSelector", true);
     private static readonly Type Renderer = Assembly.Load("Brainrot").GetType("Brainrot.BrainrotAgentBodyRenderer", true);
     private const BindingFlags Hidden = BindingFlags.NonPublic | BindingFlags.Static;
     private static int SimulatedActionCount;
     private static int EarlyActionLookups;
+    private static CharacterCode NativeRecruitmentPortrait;
+
+    private sealed class PreviewTroop : BasicCharacterObject
+    {
+        private readonly Equipment equipment;
+
+        internal PreviewTroop(string id, Equipment equipment)
+        {
+            StringId = id;
+            this.equipment = equipment;
+        }
+
+        public override Equipment Equipment { get { return equipment; } }
+
+        public override BodyProperties GetBodyProperties(Equipment source, int seed = -1)
+        {
+            return BodyProperties.Default;
+        }
+    }
 
     private static bool SuppressTestLog()
     {
@@ -365,6 +393,109 @@ public static class BrainrotPreviewChecks
         }
     }
 
+    private static bool AdultMaturity(ref BodyMeshMaturityType __result)
+    {
+        __result = BodyMeshMaturityType.Adult;
+        return false;
+    }
+
+    private static bool MeshProbeFixture(out string result, ref bool __result)
+    {
+        result = "fixture mesh";
+        __result = true;
+        return false;
+    }
+
+    private static bool RecruitPortraitFixture(ref CharacterCode __result)
+    {
+        __result = NativeRecruitmentPortrait;
+        return false;
+    }
+
+    private static void RunTroopScreenChecks()
+    {
+        var pageConstructor = typeof(EncyclopediaUnitPageVM).GetConstructors().Single();
+        var equipmentChange = AccessTools.DeclaredMethod(typeof(EncyclopediaUnitPageVM), "OnEquipmentSetChange");
+        var fillPreview = AccessTools.DeclaredMethod(EncyclopediaPreview, "FillPreview");
+        var recruitConstructor = typeof(RecruitVolunteerTroopVM).GetConstructors().Single();
+        var createPortrait = AccessTools.DeclaredMethod(Portraits, "CreateRecruitmentPortrait");
+        Check(PatchProcessor.GetCurrentInstructions(pageConstructor).Any(code => code.Calls(fillPreview)) &&
+            PatchProcessor.GetCurrentInstructions(equipmentChange).Any(code =>
+                code.Calls(AccessTools.DeclaredMethod(EncyclopediaPreview, "SetPreviewEquipment"))),
+            "The troop page routes its initial preview and equipment changes through Brainrot");
+        Check(PatchProcessor.GetCurrentInstructions(recruitConstructor).Any(code => code.Calls(createPortrait)),
+            "Recruitment cards route their portrait through Brainrot before creating the image identifier");
+
+        var previousManager = MBObjectManager.Instance;
+        var manager = MBObjectManager.Init();
+        var mocks = new Harmony("Brainrot.PreviewChecks.TroopScreens");
+        try
+        {
+            mocks.Patch(AccessTools.DeclaredMethod(typeof(TaleWorlds.Core.FaceGen), "GetMaturityTypeWithAge"),
+                prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "AdultMaturity"));
+            mocks.Patch(AccessTools.DeclaredMethod(Preview, "TryProbeMesh"),
+                prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "MeshProbeFixture"));
+            mocks.Patch(AccessTools.DeclaredMethod(typeof(CampaignUIHelper), "GetCharacterCode"),
+                prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "RecruitPortraitFixture"));
+
+            manager.RegisterType<ItemObject>("Item", "Items", 2);
+            var costume = new ItemObject("vector_body_armor");
+            AccessTools.PropertySetter(typeof(ItemObject), "ItemComponent").Invoke(costume, new object[] { new ArmorComponent(costume) });
+            AccessTools.PropertySetter(typeof(ItemObject), "MultiMeshName").Invoke(costume, new object[] { "vector" });
+            manager.RegisterObject(costume);
+            var armor = manager.RegisterObject(new ItemObject("fixture_armor"));
+            var weapon = manager.RegisterObject(new ItemObject("fixture_weapon"));
+            var firstSet = new Equipment();
+            firstSet[EquipmentIndex.Body] = new EquipmentElement(armor);
+            var secondSet = firstSet.Clone(false);
+            secondSet[EquipmentIndex.WeaponItemBeginSlot] = new EquipmentElement(weapon);
+
+            var troop = new PreviewTroop("looter", firstSet);
+            var view = new CharacterViewModel();
+            fillPreview.Invoke(null, new object[] { view, troop, -1, null });
+            var visual = Equipment.CreateFromEquipmentCode(view.EquipmentCode);
+            Check(ReferenceEquals(visual[EquipmentIndex.Body].Item, costume) &&
+                ReferenceEquals(firstSet[EquipmentIndex.Body].Item, armor),
+                "Initial troop preview renders the costume while the original troop equipment stays intact");
+
+            var page = (EncyclopediaUnitPageVM)FormatterServices.GetUninitializedObject(typeof(EncyclopediaUnitPageVM));
+            page.UnitCharacter = view;
+            AccessTools.Field(typeof(EncyclopediaUnitPageVM), "_equipmentSetTextObj").SetValue(page, new TextObject("{CURINDEX}/{COUNT}"));
+            var selector = new SelectorVM<EncyclopediaUnitEquipmentSetSelectorItemVM>(0, null);
+            selector.AddItem(new EncyclopediaUnitEquipmentSetSelectorItemVM(firstSet));
+            selector.AddItem(new EncyclopediaUnitEquipmentSetSelectorItemVM(secondSet));
+            foreach (int index in new[] { 0, 1, 0 })
+            {
+                selector.SelectedIndex = index;
+                equipmentChange.Invoke(page, new object[] { selector });
+                visual = Equipment.CreateFromEquipmentCode(view.EquipmentCode);
+                Check(ReferenceEquals(visual[EquipmentIndex.Body].Item, costume) &&
+                    ReferenceEquals(visual[EquipmentIndex.WeaponItemBeginSlot].Item, index == 1 ? weapon : null) &&
+                    ReferenceEquals(page.CurrentSelectedEquipmentSet.EquipmentSet[EquipmentIndex.Body].Item, armor),
+                    "Switching encyclopedia equipment sets preserves the costume, selected weapon and original equipment details");
+            }
+
+            var recruit = (CharacterObject)FormatterServices.GetUninitializedObject(typeof(CharacterObject));
+            recruit.StringId = "looter";
+            NativeRecruitmentPortrait = CharacterCode.CreateFrom(secondSet.CalculateEquipmentCode(), BodyProperties.Default,
+                false, false, 0xFF123456u, 0xFF123456u, FormationClass.Infantry, 0);
+            var portrait = (CharacterCode)createPortrait.Invoke(null, new object[] { recruit, false });
+            Check(portrait.Code != NativeRecruitmentPortrait.Code && portrait.Color1 == NativeRecruitmentPortrait.Color1 &&
+                ReferenceEquals(portrait.CalculateEquipment()[EquipmentIndex.Body].Item, costume) &&
+                ReferenceEquals(portrait.CalculateEquipment()[EquipmentIndex.WeaponItemBeginSlot].Item, weapon),
+                "Mapped recruitment portraits render the costume with a distinct cache key and preserve the recruit's colors and weapon");
+            recruit.StringId = "unmapped_recruit_fixture";
+            Check(ReferenceEquals(createPortrait.Invoke(null, new object[] { recruit, false }), NativeRecruitmentPortrait),
+                "Unmapped recruitment icons retain the original portrait");
+        }
+        finally
+        {
+            mocks.UnpatchAll(mocks.Id);
+            NativeRecruitmentPortrait = null;
+            AccessTools.PropertySetter(typeof(MBObjectManager), "Instance").Invoke(null, new object[] { previousManager });
+        }
+    }
+
     public static void Run()
     {
         var configType = Preview.Assembly.GetType("Brainrot.TroopReplacementConfig");
@@ -505,11 +636,14 @@ public static class BrainrotPreviewChecks
             RunTroopNameChecks(troopEntries);
             SimulatedActionCount = 0;
             Preview.GetMethod("Install", Hidden).Invoke(null, null);
+            EncyclopediaPreview.GetMethod("Install", Hidden).Invoke(null, null);
             Portraits.GetMethod("Install", Hidden).Invoke(null, null);
             Selector.GetMethod("Install", Hidden).Invoke(null, null);
             Renderer.GetMethod("Install", Hidden).Invoke(null, null);
             Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.PartyPreview")),
                 "Empty native action table prevents every preview hook from being installed");
+            Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.EncyclopediaPreview")),
+                "Encyclopedia preview hooks wait for the native preview readiness checks");
             Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.TroopPortraits")),
                 "Portrait hooks also wait for the preview startup readiness checks");
             Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.HeroSkinSelector")),
@@ -519,6 +653,7 @@ public static class BrainrotPreviewChecks
             Check(EarlyActionLookups == 0, "Deferred installation never initializes action IDs against an empty table");
             SimulatedActionCount = 5000;
             Preview.GetMethod("Install", Hidden).Invoke(null, null);
+            EncyclopediaPreview.GetMethod("Install", Hidden).Invoke(null, null);
             Portraits.GetMethod("Install", Hidden).Invoke(null, null);
             Selector.GetMethod("Install", Hidden).Invoke(null, null);
             Renderer.GetMethod("Install", Hidden).Invoke(null, null);
@@ -555,6 +690,7 @@ public static class BrainrotPreviewChecks
                 AccessTools.DeclaredMethod(typeof(Agent), "EquipItemsFromSpawnEquipment", new[] { typeof(bool), typeof(bool), typeof(bool), typeof(int) }) })
                 Check(Harmony.GetPatchInfo(target).Owners.Contains("Brainrot.MissionVisuals"), "Native mission rendering hook installed: " + target.Name);
             RunSkinChecks();
+            RunTroopScreenChecks();
             var campaignVm = partyFactory.DeclaringType.Assembly;
             var unitVm = campaignVm.GetType("TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items.EncyclopediaUnitVM");
             var unitConstructor = unitVm.GetConstructors().Single();
@@ -618,6 +754,7 @@ public static class BrainrotPreviewChecks
         }
         finally
         {
+            EncyclopediaPreview.GetMethod("Uninstall", Hidden).Invoke(null, null);
             Renderer.GetMethod("Uninstall", Hidden).Invoke(null, null);
             Selector.GetMethod("Uninstall", Hidden).Invoke(null, null);
             Portraits.GetMethod("Uninstall", Hidden).Invoke(null, null);
@@ -626,6 +763,8 @@ public static class BrainrotPreviewChecks
         }
         Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.PartyPreview")),
             "Unloading removes Brainrot preview hooks");
+        Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.EncyclopediaPreview")),
+            "Unloading removes encyclopedia preview hooks");
         Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.TroopPortraits")),
             "Unloading removes Brainrot portrait hooks");
         Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.HeroSkinSelector")),

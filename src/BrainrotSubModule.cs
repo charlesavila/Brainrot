@@ -52,6 +52,7 @@ namespace Brainrot
                 BrainrotTroopPortraits.Install();
                 BrainrotSkinSelector.Install();
                 BrainrotAgentBodyRenderer.Install();
+                BrainrotEncyclopediaPreview.Install();
             }
             catch (Exception exception)
             {
@@ -75,6 +76,7 @@ namespace Brainrot
         protected override void OnSubModuleUnloaded()
         {
             BrainrotTroopNames.Uninstall();
+            BrainrotEncyclopediaPreview.Uninstall();
             BrainrotAgentBodyRenderer.Uninstall();
             BrainrotSkinSelector.Uninstall();
             BrainrotTroopPortraits.Uninstall();
