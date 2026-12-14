@@ -267,9 +267,12 @@ public static class BrainrotPreviewChecks
             var prefsField = AccessTools.Field(skins, "preferences");
             var pendingField = AccessTools.Field(skins, "pending");
             object previousPrefs = prefsField.GetValue(null), previousPending = pendingField.GetValue(null);
+            var gameField = AccessTools.Field(typeof(Game), "_current");
+            var setCampaign = AccessTools.PropertySetter(typeof(Campaign), "Current");
+            Game previousGame = Game.Current;
+            Campaign previousCampaign = Campaign.Current;
             var mocks = new Harmony("Brainrot.PreviewChecks.SkinState");
             mocks.Patch(AccessTools.Method(skins, "EnsureCampaign"), prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "AcceptSkinFixture"));
-            mocks.Patch(AccessTools.Method(skins, "Eligible"), prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "AcceptSkinFixture"));
             mocks.Patch(save, prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "FakeSkinSave"));
             try
             {
@@ -278,6 +281,20 @@ public static class BrainrotPreviewChecks
                 pendingField.SetValue(null, null);
                 var player = (Hero)FormatterServices.GetUninitializedObject(typeof(Hero)); player.StringId = "player";
                 var companion = (Hero)FormatterServices.GetUninitializedObject(typeof(Hero)); companion.StringId = "companion";
+                var brother = (Hero)FormatterServices.GetUninitializedObject(typeof(Hero)); brother.StringId = "nathanos";
+                var outsider = (Hero)FormatterServices.GetUninitializedObject(typeof(Hero)); outsider.StringId = "outsider";
+                var playerClan = (Clan)FormatterServices.GetUninitializedObject(typeof(Clan));
+                AccessTools.Field(typeof(Hero), "_companionOf").SetValue(companion, playerClan);
+                AccessTools.Field(typeof(Hero), "_clan").SetValue(brother, playerClan);
+                AccessTools.Field(typeof(Hero), "_clan").SetValue(outsider, FormatterServices.GetUninitializedObject(typeof(Clan)));
+                var playerCharacter = (CharacterObject)FormatterServices.GetUninitializedObject(typeof(CharacterObject));
+                AccessTools.PropertySetter(typeof(CharacterObject), "HeroObject").Invoke(playerCharacter, new object[] { player });
+                var game = (Game)FormatterServices.GetUninitializedObject(typeof(Game));
+                game.PlayerTroop = playerCharacter;
+                gameField.SetValue(null, game);
+                var campaign = (Campaign)FormatterServices.GetUninitializedObject(typeof(Campaign));
+                AccessTools.PropertySetter(typeof(Campaign), "PlayerDefaultFaction").Invoke(campaign, new object[] { playerClan });
+                setCampaign.Invoke(null, new object[] { campaign });
                 skins.GetMethod("Begin", Hidden).Invoke(null, null);
                 skins.GetMethod("Choose", Hidden).Invoke(null, new object[] { player, "luigi" });
                 var select = skins.GetMethod("Selection", Hidden);
@@ -333,6 +350,20 @@ public static class BrainrotPreviewChecks
                 sync.Invoke(viewModel, new object[] { companion });
                 Check((int)index.GetValue(selectorProperty.GetValue(viewModel, null), null) == 2,
                     "The actual selector view model reflects inventory Reset without changing heroes");
+
+                var visible = vmType.GetProperty("IsVisible");
+                sync.Invoke(viewModel, new object[] { brother });
+                Check((bool)visible.GetValue(viewModel, null),
+                    "Nathanos can use the skin selector as a player-clan noble");
+                index.SetValue(selectorProperty.GetValue(viewModel, null), 1, null);
+                skins.GetMethod("Commit", Hidden).Invoke(null, null);
+                skins.GetMethod("End", Hidden).Invoke(null, null);
+                Check((string)select.Invoke(null, new object[] { brother }) == "shrek" &&
+                    (string)select.Invoke(null, new object[] { player }) == "luigi" &&
+                    (string)select.Invoke(null, new object[] { companion }) == "mike",
+                    "The player-clan noble's confirmed skin choice remains separate from other heroes");
+                sync.Invoke(viewModel, new object[] { outsider });
+                Check(!(bool)visible.GetValue(viewModel, null), "A noble from another clan has no skin selector");
                 ((TaleWorlds.Library.ViewModel)viewModel).OnFinalize();
             }
             finally
@@ -341,6 +372,8 @@ public static class BrainrotPreviewChecks
                 mocks.UnpatchAll(mocks.Id);
                 prefsField.SetValue(null, previousPrefs);
                 pendingField.SetValue(null, previousPending);
+                setCampaign.Invoke(null, new object[] { previousCampaign });
+                gameField.SetValue(null, previousGame);
             }
 
             var visualGetter = AccessTools.Method(Renderer, "GetVisualEquipment");

@@ -43,8 +43,11 @@ namespace Brainrot
 
         internal static bool Eligible(Hero hero)
         {
-            return hero != null && Campaign.Current != null &&
-                (hero == Hero.MainHero || (hero.CompanionOf != null && hero.CompanionOf == Clan.PlayerClan));
+            if (hero == null || Campaign.Current == null) return false;
+            if (hero == Hero.MainHero) return true;
+
+            Clan playerClan = Clan.PlayerClan;
+            return playerClan != null && hero.Clan == playerClan;
         }
 
         internal static CharacterObject Character(string characterId)
