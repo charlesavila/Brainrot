@@ -121,7 +121,7 @@
     </ItemComponent>
   </Item>
   <Item id="subwaysurfer_body_armor"
-        name="Subway Surfer Costume"
+        name="Subway Surfers White Kid Costume"
         mesh="subwaysurfer"
         culture="Culture.khuzait"
         weight="0"
@@ -437,7 +437,7 @@
              covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
     </ItemComponent>
   </Item>
-  <Item id="Dio_body_armor" name="Dio Costume" mesh="dio"
+  <Item id="Dio_body_armor" name="Dio Costume" mesh="diobrandonew"
         culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="true" Type="BodyArmor">
     <ItemComponent>
       <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
@@ -465,7 +465,7 @@
              covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
     </ItemComponent>
   </Item>
-  <Item id="Jotaro_Kujo_body_armor" name="Jotaro Kujo Costume" mesh="jotarokujo"
+  <Item id="Jotaro_Kujo_body_armor" name="Jotaro Kujo Costume" mesh="jotarokujonew"
         culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
     <ItemComponent>
       <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
@@ -1048,6 +1048,160 @@
   </Item>
   <Item id="skipper_body_armor" name="Skipper Costume" mesh="skipper"
         culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="shaggy_body_armor" name="Shaggy Costume" mesh="shaggy"
+        culture="Culture.empire" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="jake_body_armor" name="Jake Costume" mesh="jake"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="annoyingorange_body_armor" name="Annoying Orange Costume" mesh="annoyingorange"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="bartsimpson_body_armor" name="Bart Simpson Costume" mesh="bartsimpson"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="bigsmoke_body_armor" name="Big Smoke Costume" mesh="bigsmoke"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="carljohnson_body_armor" name="Carl Johnson Costume" mesh="carljohnson"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="charliekirk_body_armor" name="Charlie Kirk Costume" mesh="charliekirk"
+        culture="Culture.vlandia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="doge_body_armor" name="Doge Costume" mesh="doge"
+        culture="Culture.battania" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="franklin_body_armor" name="Franklin Costume" mesh="franklin"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="gokudrip_body_armor" name="Goku Drip Costume" mesh="gokudrip"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="kingjulian_body_armor" name="King Julian Costume" mesh="kingjulian"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="lordfarquaad_body_armor" name="Lord Farquaad Costume" mesh="lordfarquaad"
+        culture="Culture.vlandia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="maurice_body_armor" name="Maurice Costume" mesh="maurice"
+        culture="Culture.sturgia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="noface_body_armor" name="No Face Costume" mesh="noface"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="officerearl_body_armor" name="Officer Earl Costume" mesh="officerearl"
+        culture="Culture.aserai" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="subwaysurfersblackkid_body_armor" name="Subway Surfers Black Kid Costume" mesh="subwaysurfersblack"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="totoro_body_armor" name="Totoro Costume" mesh="totoro"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="vector_body_armor" name="Vector Costume" mesh="vector"
+        culture="Culture.neutral_culture" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="josephjoestar_body_armor" name="Joseph Joestar Costume" mesh="josephjoestar"
+        culture="Culture.khuzait" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="beedle_body_armor" name="Beedle Costume" mesh="beedle"
+        culture="Culture.vlandia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="teletubbies_body_armor" name="Teletubbies Costume" mesh="teletubby"
+        culture="Culture.vlandia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
+    <ItemComponent>
+      <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
+             covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
+    </ItemComponent>
+  </Item>
+  <Item id="wallace_body_armor" name="Wallace Costume" mesh="wallace"
+        culture="Culture.vlandia" weight="0" appearance="1" is_merchandise="false" Type="BodyArmor">
     <ItemComponent>
       <Armor body_armor="0" leg_armor="0" arm_armor="0" covers_body="true" covers_legs="true"
              covers_head="true" covers_hands="true" modifier_group="cloth" material_type="Cloth" />
