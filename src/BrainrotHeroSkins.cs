@@ -201,7 +201,7 @@ namespace Brainrot
                 TryGetCostume(selection + TroopReplacementConfig.CostumeSuffix, out item);
         }
 
-        private static bool TryGetCostume(string itemId, out ItemObject item)
+        internal static bool TryGetCostume(string itemId, out ItemObject item)
         {
             item = null;
             var resolved = MBObjectManager.Instance?.GetObject<ItemObject>(itemId);

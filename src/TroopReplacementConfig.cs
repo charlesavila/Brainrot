@@ -16,6 +16,7 @@ namespace Brainrot
 
         internal readonly HashSet<string> CharacterIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         internal IReadOnlyDictionary<string, string> DisplayNames => displayNames;
+        internal string FallbackItemId { get; private set; }
 
         public IReadOnlyDictionary<string, string> Replacements
         {
@@ -41,7 +42,9 @@ namespace Brainrot
             TroopReplacementConfig config = new TroopReplacementConfig();
             XmlDocument document = new XmlDocument();
             document.Load(configPath);
-            XmlNodeList characters = document.SelectNodes("/BrainrotCharacters/Character");
+            var root = document.SelectSingleNode("/BrainrotCharacters") as XmlElement;
+            config.FallbackItemId = root?.GetAttribute("fallback_item").Trim();
+            XmlNodeList characters = root?.SelectNodes("Character");
             if (characters == null || characters.Count == 0)
             {
                 Debug.Print("Brainrot: character_replacements.xml has no Character entries.");

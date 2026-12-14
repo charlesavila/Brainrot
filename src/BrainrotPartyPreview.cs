@@ -26,6 +26,8 @@ namespace Brainrot
         private static FieldInfo partyDataSource;
         private static PropertyInfo selectedCharacter;
         private static PropertyInfo selectedCharacterId;
+        private static PropertyInfo currentPartyCharacter;
+        private static PropertyInfo selectedTroop;
         private static FieldInfo equipment;
         private static FieldInfo characterId;
         private static FieldInfo visualsDirty;
@@ -81,6 +83,10 @@ namespace Brainrot
                 ?? throw new MissingMemberException("PartyVM.SelectedCharacter");
             selectedCharacterId = selectedCharacter.PropertyType.GetProperty("CharStringId")
                 ?? throw new MissingMemberException("SelectedCharacter.CharStringId");
+            currentPartyCharacter = partyDataSource.FieldType.GetProperty("CurrentCharacter")
+                ?? throw new MissingMemberException("PartyVM.CurrentCharacter");
+            selectedTroop = currentPartyCharacter.PropertyType.GetProperty("Character")
+                ?? throw new MissingMemberException("CurrentCharacter.Character");
 
             harmony = new Harmony(HarmonyId);
             try
@@ -172,12 +178,52 @@ namespace Brainrot
             return string.IsNullOrEmpty(id) ? id : id.Substring(id.LastIndexOf('.') + 1);
         }
 
-        internal static bool TryGetReplacement(string troopId, out string itemId)
+        private static bool TryGetExplicitReplacement(string troopId, out string itemId)
         {
             itemId = null;
             return !string.IsNullOrEmpty(troopId) &&
                 (BrainrotSubModule.ReplacementConfig.TryGetItemId(troopId, out itemId) ||
                  BrainrotSubModule.ReplacementConfig.TryGetItemId(NormalizeId(troopId), out itemId));
+        }
+
+        internal static bool TryGetTroopReplacement(BasicCharacterObject character, out string itemId,
+            bool rosterTroop = false, string troopId = null)
+        {
+            itemId = null;
+            troopId = troopId ?? character?.StringId;
+            if (string.IsNullOrEmpty(troopId) || character?.IsHero == true) return false;
+
+            var campaignTroop = character as CharacterObject;
+            if (TryGetExplicitReplacement(troopId, out itemId) ||
+                TryGetExplicitReplacement(campaignTroop?.OriginalCharacter?.StringId, out itemId)) return true;
+
+            string fallback = BrainrotSubModule.ReplacementConfig.FallbackItemId;
+            if (string.IsNullOrEmpty(fallback) || (!rosterTroop && !HasTroopOccupation(character, campaignTroop)))
+                return false;
+
+            itemId = fallback;
+            return true;
+        }
+
+        private static bool HasTroopOccupation(BasicCharacterObject character, CharacterObject campaignTroop)
+        {
+            if (character?.IsSoldier == true) return true;
+            switch (campaignTroop?.Occupation)
+            {
+                case Occupation.Soldier:
+                case Occupation.Mercenary:
+                case Occupation.Bandit:
+                case Occupation.Gangster:
+                case Occupation.CaravanGuard:
+                case Occupation.Guard:
+                case Occupation.PrisonGuard:
+                case Occupation.BannerBearer:
+                    return true;
+                case Occupation.Villager:
+                    return campaignTroop.UpgradeTargets?.Length > 0;
+                default:
+                    return false;
+            }
         }
 
         private static void BeforeBuild(CharacterTableau __instance, MethodBase __originalMethod,
@@ -187,14 +233,24 @@ namespace Brainrot
             try
             {
                 string troopId = characterId.GetValue(__instance) as string;
-                var heroCharacter = BrainrotHeroSkins.Character(troopId);
+                var character = BrainrotHeroSkins.Character(troopId);
+                bool selectedInParty = IsSelectedPartyTableau(troopId);
+                if (selectedInParty && character == null)
+                {
+                    object dataSource = partyDataSource.GetValue(ScreenManager.TopScreen);
+                    object current = dataSource == null ? null : currentPartyCharacter.GetValue(dataSource);
+                    var troop = current == null ? null : selectedTroop.GetValue(current) as CharacterObject;
+                    if (troop != null && string.Equals(NormalizeId(troop.StringId), NormalizeId(troopId),
+                        StringComparison.OrdinalIgnoreCase)) character = troop;
+                }
                 ItemObject item;
                 string itemId;
-                if (BrainrotHeroSkins.TryGetItem(heroCharacter, out item)) itemId = item.StringId;
+                if (BrainrotHeroSkins.TryGetItem(character, out item)) itemId = item.StringId;
                 else
                 {
-                    if (heroCharacter?.IsHero == true || !IsSelectedPartyTableau(troopId) ||
-                        !TryGetReplacement(troopId, out itemId)) return;
+                    if (!selectedInParty ||
+                        !TryGetTroopReplacement(character, out itemId, rosterTroop: character != null,
+                            troopId: troopId)) return;
                     item = MBObjectManager.Instance.GetObject<ItemObject>(itemId);
                 }
                 if (item == null || item.ArmorComponent == null || string.IsNullOrWhiteSpace(item.MultiMeshName))
@@ -305,10 +361,12 @@ namespace Brainrot
                 string previousId = characterId.GetValue(__instance) as string;
                 if (IsPartyScreen() && !string.Equals(previousId, troopId, StringComparison.Ordinal))
                 {
-                    bool mapped = TryGetReplacement(troopId, out string itemId);
+                    bool mapped = TryGetTroopReplacement(BrainrotHeroSkins.Character(troopId), out string itemId,
+                        rosterTroop: true, troopId: troopId);
                     BrainrotPreviewLog.Write("Party selection input: tableau=" + troopId +
                         "; selected=" + SelectedPartyTroopId() + "; mapping=" + (mapped ? itemId : "native"));
-                    __state = mapped || TryGetReplacement(previousId, out _);
+                    __state = mapped || TryGetTroopReplacement(BrainrotHeroSkins.Character(previousId), out _,
+                        rosterTroop: true, troopId: previousId);
                 }
             }
             catch (Exception exception)

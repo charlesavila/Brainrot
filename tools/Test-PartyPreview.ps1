@@ -203,8 +203,21 @@ public static class BrainrotPreviewChecks
                 "The installed troop-tree view model displays the configured meme name");
 
             troop.StringId = "unmapped_name_check";
-            Check(ReferenceEquals(campaignGetter.Invoke(troop, null), nativeName),
-                "Unmapped campaign troops retain the original name object");
+            AccessTools.Field(typeof(CharacterObject), "_occupation").SetValue(troop, Occupation.Soldier);
+            var resolveTroop = AccessTools.DeclaredMethod(Preview, "TryGetTroopReplacement");
+            object[] fallback = { troop, null, false, null };
+            Check((bool)resolveTroop.Invoke(null, fallback) && (string)fallback[1] == "shrek_body_armor" &&
+                ReferenceEquals(campaignGetter.Invoke(troop, null), nativeName),
+                "An unmapped soldier receives Shrek and keeps the original troop name");
+            AccessTools.Field(typeof(CharacterObject), "_occupation").SetValue(troop, Occupation.Townsfolk);
+            Check(!(bool)resolveTroop.Invoke(null, new object[] { troop, null, false, null }),
+                "Generic civilian displays do not receive the troop fallback");
+            var original = new CharacterObject { StringId = "looter" };
+            AccessTools.Field(typeof(CharacterObject), "_originCharacter").SetValue(troop, original);
+            object[] generated = { troop, null, true, null };
+            Check((bool)resolveTroop.Invoke(null, generated) && (string)generated[1] == "vector_body_armor",
+                "A generated troop keeps the original troop's explicit mapping ahead of the fallback");
+            AccessTools.Field(typeof(CharacterObject), "_originCharacter").SetValue(troop, null);
             troop.StringId = "";
             Check(ReferenceEquals(campaignGetter.Invoke(troop, null), nativeName),
                 "Characters without an ID retain their native names");
@@ -677,6 +690,10 @@ public static class BrainrotPreviewChecks
             AccessTools.PropertySetter(typeof(ItemObject), "ItemComponent").Invoke(costume, new object[] { new ArmorComponent(costume) });
             AccessTools.PropertySetter(typeof(ItemObject), "MultiMeshName").Invoke(costume, new object[] { "vector" });
             manager.RegisterObject(costume);
+            var fallback = new ItemObject("shrek_body_armor");
+            AccessTools.PropertySetter(typeof(ItemObject), "ItemComponent").Invoke(fallback, new object[] { new ArmorComponent(fallback) });
+            AccessTools.PropertySetter(typeof(ItemObject), "MultiMeshName").Invoke(fallback, new object[] { "shreknew" });
+            manager.RegisterObject(fallback);
             var armor = manager.RegisterObject(new ItemObject("fixture_armor"));
             var weapon = manager.RegisterObject(new ItemObject("fixture_weapon"));
             var firstSet = new Equipment();
@@ -719,8 +736,20 @@ public static class BrainrotPreviewChecks
                 ReferenceEquals(portrait.CalculateEquipment()[EquipmentIndex.WeaponItemBeginSlot].Item, weapon),
                 "Mapped recruitment portraits render the costume with a distinct cache key and preserve the recruit's colors and weapon");
             recruit.StringId = "unmapped_recruit_fixture";
-            Check(ReferenceEquals(createPortrait.Invoke(null, new object[] { recruit, false }), NativeRecruitmentPortrait),
-                "Unmapped recruitment icons retain the original portrait");
+            portrait = (CharacterCode)createPortrait.Invoke(null, new object[] { recruit, false });
+            Check(ReferenceEquals(portrait.CalculateEquipment()[EquipmentIndex.Body].Item, fallback),
+                "A new recruit without a catalog entry gets Shrek before the image is cached");
+
+            fillPreview.Invoke(null, new object[] { view, new PreviewTroop(recruit.StringId, firstSet), -1, null });
+            visual = Equipment.CreateFromEquipmentCode(view.EquipmentCode);
+            Check(ReferenceEquals(visual[EquipmentIndex.Body].Item, fallback),
+                "The troop tree initially uses Shrek for a troop without a catalog entry");
+            selector.SelectedIndex = 1;
+            equipmentChange.Invoke(page, new object[] { selector });
+            visual = Equipment.CreateFromEquipmentCode(view.EquipmentCode);
+            Check(ReferenceEquals(visual[EquipmentIndex.Body].Item, fallback) &&
+                ReferenceEquals(visual[EquipmentIndex.WeaponItemBeginSlot].Item, weapon),
+                "Changing equipment sets keeps Shrek and uses the correct new weapon");
         }
         finally
         {
@@ -750,6 +779,8 @@ public static class BrainrotPreviewChecks
         itemXml.Load(Path.Combine(moduleRoot, "ModuleData", "meme_characters.xml"));
         var items = itemXml.SelectNodes("/Items/Item").Cast<XmlElement>()
             .ToDictionary(item => item.GetAttribute("id"), StringComparer.OrdinalIgnoreCase);
+        Check(items[catalog.DocumentElement.GetAttribute("fallback_item")].GetAttribute("mesh") == "shreknew",
+            "The configured troop fallback uses the imported shreknew mesh");
         foreach (var entry in entries)
         {
             string itemId = entry.GetAttribute("id") + "_body_armor";
@@ -787,6 +818,29 @@ public static class BrainrotPreviewChecks
             File.WriteAllText(fixturePath, "<BrainrotCharacters />");
             var empty = (IReadOnlyDictionary<string, string>)mappingsProperty.GetValue(loadCatalog.Invoke(null, new object[] { fixturePath }), null);
             Check(empty.Count == 0, "An empty character catalog disables every replacement");
+
+            var configField = AccessTools.Field(Preview.Assembly.GetType("Brainrot.BrainrotSubModule"), "replacementConfig");
+            object previousConfig = configField.GetValue(null);
+            try
+            {
+                var futureTroop = new CharacterObject { StringId = "new_troop" };
+                var lookup = AccessTools.DeclaredMethod(Preview, "TryGetTroopReplacement");
+                File.WriteAllText(fixturePath, "<BrainrotCharacters fallback_item='shrek_body_armor' />");
+                configField.SetValue(null, loadCatalog.Invoke(null, new object[] { fixturePath }));
+                object[] lookupArguments = { futureTroop, null, true, null };
+                Check((bool)lookup.Invoke(null, lookupArguments) && (string)lookupArguments[1] == "shrek_body_armor",
+                    "A future roster troop gets Shrek even with no explicit mappings");
+                File.WriteAllText(fixturePath, "<BrainrotCharacters fallback_item='shrek_body_armor'>" +
+                    "<Character id='new_skin' mesh='new_mesh' troop_id='new_troop' display_name='New Skin' />" +
+                    "</BrainrotCharacters>");
+                configField.SetValue(null, loadCatalog.Invoke(null, new object[] { fixturePath }));
+                Check((bool)lookup.Invoke(null, lookupArguments) && (string)lookupArguments[1] == "new_skin_body_armor",
+                    "Adding a troop mapping takes priority over Shrek after reloading the catalog");
+            }
+            finally
+            {
+                configField.SetValue(null, previousConfig);
+            }
         }
         finally
         {
@@ -922,6 +976,9 @@ public static class BrainrotPreviewChecks
                     instructions.Count == PatchProcessor.GetOriginalInstructions(target).Count + 3,
                     "The campaign map uses the costume when building " + target.Name);
             }
+            var bodyguard = AccessTools.DeclaredMethod(conversationLeader.DeclaringType, "SpawnOpponentBodyguardCharacter");
+            Check(PatchProcessor.GetCurrentInstructions(bodyguard).Any(code => code.Calls(getLeaderGear)),
+                "Campaign conversation bodyguards reach the troop appearance lookup");
 
             var characterFactory = AccessTools.DeclaredMethod(typeof(CharacterCode), "CreateFrom",
                 new[] { typeof(BasicCharacterObject), typeof(Equipment) });

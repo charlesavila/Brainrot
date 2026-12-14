@@ -7,6 +7,7 @@ using HarmonyLib;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
+using TaleWorlds.MountAndBlade;
 
 namespace Brainrot
 {
@@ -23,6 +24,9 @@ namespace Brainrot
                 ?? throw new TypeLoadException("MapConversationTableau was not found.");
             MethodInfo spawnLeader = AccessTools.DeclaredMethod(tableau, "SpawnOpponentLeader", Type.EmptyTypes)
                 ?? throw new MissingMethodException(tableau.FullName, "SpawnOpponentLeader");
+            MethodInfo spawnBodyguard = AccessTools.DeclaredMethod(tableau, "SpawnOpponentBodyguardCharacter",
+                new[] { typeof(CharacterObject), typeof(int), typeof(PartyBase) })
+                ?? throw new MissingMethodException(tableau.FullName, "SpawnOpponentBodyguardCharacter");
             Type partyVisuals = AccessTools.TypeByName("SandBox.View.SandBoxViewHelpers+MobilePartyVisualHelper")
                 ?? throw new TypeLoadException("MobilePartyVisualHelper was not found.");
             MethodInfo createRider = AccessTools.DeclaredMethod(partyVisuals, "GetHumanAgentPartyVisual")
@@ -33,6 +37,8 @@ namespace Brainrot
                 var transpiler = new HarmonyMethod(typeof(BrainrotCampaignMapVisuals), nameof(AddLeaderCostume));
                 harmony.Patch(spawnLeader, transpiler: transpiler);
                 harmony.Patch(createRider, transpiler: transpiler);
+                harmony.Patch(spawnBodyguard, transpiler: new HarmonyMethod(
+                    typeof(BrainrotCampaignMapVisuals), nameof(AddBodyguardCostume)));
                 BrainrotPreviewLog.Write("Campaign map party and conversation appearance hooks installed.");
             }
             catch
@@ -97,18 +103,47 @@ namespace Brainrot
             return result;
         }
 
+        private static IEnumerable<CodeInstruction> AddBodyguardCostume(IEnumerable<CodeInstruction> instructions)
+        {
+            var result = instructions.ToList();
+            MethodInfo setEquipment = AccessTools.DeclaredMethod(typeof(AgentVisualsData),
+                nameof(AgentVisualsData.Equipment), new[] { typeof(Equipment) });
+            int index = result.FindIndex(instruction => instruction.Calls(setEquipment));
+            if (index < 0 || result.Count(instruction => instruction.Calls(setEquipment)) != 1)
+                throw new MissingMethodException("The map conversation bodyguard equipment pattern changed.");
+
+            var loadCharacter = new CodeInstruction(OpCodes.Ldarg_1);
+            result[index].MoveLabelsTo(loadCharacter);
+            result.InsertRange(index, new[]
+            {
+                loadCharacter,
+                new CodeInstruction(OpCodes.Ldc_I4_0),
+                new CodeInstruction(OpCodes.Call, AccessTools.DeclaredMethod(
+                    typeof(BrainrotCampaignMapVisuals), nameof(GetLeaderVisualEquipment)))
+            });
+            return result;
+        }
+
         private static Equipment GetLeaderVisualEquipment(Equipment equipment, CharacterObject leader, bool conversation)
         {
             try
             {
-                if (equipment != null && BrainrotHeroSkins.TryGetItem(leader, out ItemObject costume))
+                if (equipment == null || leader == null) return equipment;
+
+                ItemObject costume;
+                if (leader.IsHero)
                 {
-                    Equipment visual = BrainrotPartyPreview.CreateVisualEquipment(equipment, costume);
-                    if (conversation)
-                        BrainrotPreviewLog.Write("Map conversation appearance built: character=" + leader.StringId +
-                            "; body=" + costume.StringId);
-                    return visual;
+                    if (!BrainrotHeroSkins.TryGetItem(leader, out costume)) return equipment;
                 }
+                else if (!BrainrotPartyPreview.TryGetTroopReplacement(leader, out string itemId,
+                    rosterTroop: !conversation) || !BrainrotHeroSkins.TryGetCostume(itemId, out costume))
+                    return equipment;
+
+                Equipment visual = BrainrotPartyPreview.CreateVisualEquipment(equipment, costume);
+                if (conversation)
+                    BrainrotPreviewLog.Write("Map conversation appearance built: character=" + leader.StringId +
+                        "; body=" + costume.StringId);
+                return visual;
             }
             catch (Exception error)
             {

@@ -5,6 +5,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using TaleWorlds.CampaignSystem.AgentOrigins;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
 using TaleWorlds.MountAndBlade.View.Screens;
@@ -72,7 +73,9 @@ namespace Brainrot
                 }
                 else
                 {
-                    if (!BrainrotPartyPreview.TryGetReplacement(agent.Character.StringId, out string id)) return source;
+                    bool rosterTroop = agent.Origin is PartyAgentOrigin || agent.Origin is PartyGroupAgentOrigin;
+                    if (!BrainrotPartyPreview.TryGetTroopReplacement(agent.Character, out string id, rosterTroop))
+                        return source;
                     item = MBObjectManager.Instance.GetObject<ItemObject>(id);
                     if (item?.ArmorComponent == null || !BrainrotPartyPreview.TryProbeMesh(item, out _)) return source;
                 }

@@ -93,8 +93,7 @@ namespace Brainrot
         private static void AfterCharacterCode([HarmonyArgument(0)] BasicCharacterObject character,
             MethodBase __originalMethod, ref CharacterCode __result)
         {
-            // Replace only the transient image description. Heroes require an explicit personal
-            // choice; NPC troops use their catalog mapping. Hidden placeholders stay empty.
+            // Keep hidden placeholders empty and replace only the transient image description.
             if (character == null || __result == null || __result.IsEmpty) return;
 
             try
@@ -108,7 +107,8 @@ namespace Brainrot
                 }
                 else
                 {
-                    if (!BrainrotPartyPreview.TryGetReplacement(character.StringId, out itemId)) return;
+                    bool rosterTroop = __originalMethod.DeclaringType != typeof(CharacterCode);
+                    if (!BrainrotPartyPreview.TryGetTroopReplacement(character, out itemId, rosterTroop)) return;
                     item = MBObjectManager.Instance.GetObject<ItemObject>(itemId);
                 }
                 if (item == null || item.ArmorComponent == null || string.IsNullOrWhiteSpace(item.MultiMeshName))

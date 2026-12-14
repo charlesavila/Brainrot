@@ -66,18 +66,19 @@ namespace Brainrot
             if (character.IsHero) return;
 
             var source = (Equipment)viewEquipment.GetValue(view);
-            Equipment visual = GetPreviewEquipment(view.CharStringId, source);
+            Equipment visual = GetPreviewEquipment(view.CharStringId, character, source);
             if (!ReferenceEquals(source, visual)) view.SetEquipment(visual);
         }
 
         private static void SetPreviewEquipment(CharacterViewModel view, Equipment equipment)
         {
-            view.SetEquipment(GetPreviewEquipment(view.CharStringId, equipment));
+            view.SetEquipment(GetPreviewEquipment(view.CharStringId, BrainrotHeroSkins.Character(view.CharStringId), equipment));
         }
 
-        private static Equipment GetPreviewEquipment(string troopId, Equipment source)
+        private static Equipment GetPreviewEquipment(string troopId, BasicCharacterObject character, Equipment source)
         {
-            if (source == null || !BrainrotPartyPreview.TryGetReplacement(troopId, out string itemId)) return source;
+            if (source == null || !BrainrotPartyPreview.TryGetTroopReplacement(character, out string itemId,
+                rosterTroop: true, troopId: troopId)) return source;
             try
             {
                 ItemObject item = MBObjectManager.Instance.GetObject<ItemObject>(itemId);

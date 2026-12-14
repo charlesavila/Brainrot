@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<BrainrotCharacters>
+<BrainrotCharacters fallback_item="shrek_body_armor">
 <Character id="mike"
              display_name="Mike Wazowski"
              mesh="Longmicheal"
