@@ -439,6 +439,7 @@
 <Character id="kanye"
              display_name="Kanye"
              mesh="kanye"
+             hide_mount="true"
              troop_id="aserai_vanguard_faris" />
 <Character id="tf2scout"
              display_name="TF2 Scout"

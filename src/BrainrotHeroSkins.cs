@@ -28,6 +28,7 @@ namespace Brainrot
         private static Dictionary<string, string> pending;
         private static readonly Dictionary<CultureObject, List<string>> CultureSkins =
             new Dictionary<CultureObject, List<string>>();
+        private static List<string> sharedSkins;
         internal static int Revision { get; private set; }
 
         private static bool EnsureCampaign()
@@ -37,6 +38,7 @@ namespace Brainrot
             campaign = Campaign.Current;
             pending = null;
             CultureSkins.Clear();
+            sharedSkins = null;
             try { preferences = HeroSkinPreferences.Load(DirectoryPath, campaign.UniqueGameId); }
             catch (Exception error)
             {
@@ -62,12 +64,12 @@ namespace Brainrot
                 }
                 int assigned = preferences.Automatic.Count - previousCount;
                 if (assigned > 0) SaveAutomaticSkins();
-                BrainrotPreviewLog.Write("Noble skins initialized: assigned " + assigned +
+                BrainrotPreviewLog.Write("Hero skins initialized: assigned " + assigned +
                     ", total " + preferences.Automatic.Count + ".");
             }
             catch (Exception error)
             {
-                BrainrotPreviewLog.Write("Could not initialize noble appearances: " + error.Message);
+                BrainrotPreviewLog.Write("Could not initialize hero appearances: " + error.Message);
             }
         }
 
@@ -124,7 +126,7 @@ namespace Brainrot
 
         internal static string AutomaticSelection(Hero hero)
         {
-            if (hero?.IsLord != true || !EnsureCampaign()) return null;
+            if (hero == null || !EnsureCampaign()) return null;
             if (Game.Current?.GameStateManager?.ActiveState is CharacterCreationState && hero == Hero.MainHero)
                 return null;
 
@@ -136,15 +138,12 @@ namespace Brainrot
 
         private static string AssignAutomaticSkin(Hero hero)
         {
-            if (hero?.IsLord != true || string.IsNullOrEmpty(hero.StringId)) return null;
+            if (string.IsNullOrEmpty(hero?.StringId)) return null;
             if (preferences.Automatic.TryGetValue(hero.StringId, out string assigned)) return assigned;
             if (hero.Culture == null) return null;
 
-            if (!CultureSkins.TryGetValue(hero.Culture, out List<string> candidates))
-            {
-                candidates = BuildCultureSkins(hero.Culture);
-                CultureSkins.Add(hero.Culture, candidates);
-            }
+            List<string> candidates = GetCultureSkins(hero.Culture);
+            if (candidates.Count == 0) candidates = GetSharedSkins();
             if (candidates.Count == 0) return null;
 
             // Use a stable seed so the initial choice is independent of visit order and game RNG.
@@ -156,6 +155,28 @@ namespace Brainrot
             }
             preferences.Automatic.Add(hero.StringId, assigned);
             return assigned;
+        }
+
+        private static List<string> GetCultureSkins(CultureObject culture)
+        {
+            if (!CultureSkins.TryGetValue(culture, out List<string> candidates))
+            {
+                candidates = BuildCultureSkins(culture);
+                CultureSkins.Add(culture, candidates);
+            }
+            return candidates;
+        }
+
+        private static List<string> GetSharedSkins()
+        {
+            if (sharedSkins == null)
+            {
+                sharedSkins = BrainrotSubModule.ReplacementConfig.Replacements.Values
+                    .Distinct(StringComparer.Ordinal)
+                    .Where(itemId => TryGetCostume(itemId, out _))
+                    .Select(SkinIdFromItem).OrderBy(id => id, StringComparer.Ordinal).ToList();
+            }
+            return sharedSkins;
         }
 
         private static List<string> BuildCultureSkins(CultureObject culture)
@@ -175,7 +196,7 @@ namespace Brainrot
                     BrainrotSubModule.ReplacementConfig.TryGetItemId(troop.StringId, out string itemId) &&
                     TryGetCostume(itemId, out _))
                 {
-                    skins.Add(itemId.Substring(0, itemId.Length - TroopReplacementConfig.CostumeSuffix.Length));
+                    skins.Add(SkinIdFromItem(itemId));
                 }
                 foreach (CharacterObject upgrade in troop.UpgradeTargets ?? Array.Empty<CharacterObject>())
                     remaining.Push(upgrade);
@@ -183,12 +204,17 @@ namespace Brainrot
             return skins.ToList();
         }
 
+        private static string SkinIdFromItem(string itemId)
+        {
+            return itemId.Substring(0, itemId.Length - TroopReplacementConfig.CostumeSuffix.Length);
+        }
+
         private static void SaveAutomaticSkins()
         {
             try { preferences.Save(DirectoryPath); }
             catch (Exception error)
             {
-                BrainrotPreviewLog.Write("Could not save noble appearances: " + error.Message);
+                BrainrotPreviewLog.Write("Could not save automatic hero appearances: " + error.Message);
             }
         }
 

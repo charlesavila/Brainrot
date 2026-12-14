@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
@@ -98,7 +99,8 @@ namespace Brainrot
                     postfix: Patch(nameof(AfterCharacterChange)));
                 harmony.Patch(RequireMethod(tableauType, "OnTick", new[] { typeof(float) }),
                     prefix: Patch(nameof(BeforeTableauTick)),
-                    postfix: Patch(nameof(AfterTableauTick)));
+                    postfix: Patch(nameof(AfterTableauTick)),
+                    transpiler: Patch(nameof(ReplaceMountVisibility)));
                 BrainrotPreviewLog.Write("Hooks installed: InitializeAgentVisuals, " +
                     "RefreshCharacterTableau(Equipment oldEquipment), SetCharStringID, OnTick. " +
                     "Harmony=" + typeof(Harmony).Assembly.GetName().Version +
@@ -138,6 +140,43 @@ namespace Brainrot
         private static HarmonyMethod Patch(string method)
         {
             return new HarmonyMethod(typeof(BrainrotPartyPreview), method);
+        }
+
+        private static IEnumerable<CodeInstruction> ReplaceMountVisibility(IEnumerable<CodeInstruction> instructions)
+        {
+            var result = new List<CodeInstruction>(instructions);
+            MethodInfo setVisible = RequireMethod(typeof(AgentVisuals), nameof(AgentVisuals.SetVisible), new[] { typeof(bool) });
+            FieldInfo mount = RequireField(typeof(CharacterTableau), "_mountVisuals");
+            var calls = new List<int>();
+            for (int i = 0; i < result.Count; i++)
+            {
+                if (result[i].Calls(setVisible)) calls.Add(i);
+            }
+            // The native tick shows the current mount after hiding the old one and before showing the rider.
+            if (calls.Count != 4 || !result.GetRange(calls[0] + 1, calls[1] - calls[0] - 1)
+                .Exists(instruction => instruction.LoadsField(mount)))
+                throw new MissingMethodException("CharacterTableau mount visibility pattern changed.");
+
+            var loadTableau = new CodeInstruction(OpCodes.Ldarg_0);
+            result[calls[1]].MoveLabelsTo(loadTableau);
+            result.InsertRange(calls[1], new[]
+            {
+                loadTableau,
+                new CodeInstruction(OpCodes.Ldfld, characterId),
+                new CodeInstruction(OpCodes.Call, AccessTools.DeclaredMethod(
+                    typeof(BrainrotPartyPreview), nameof(ShouldShowMount)))
+            });
+            return result;
+        }
+
+        private static bool ShouldShowMount(bool visible, string troopId)
+        {
+            if (!visible || string.IsNullOrEmpty(troopId)) return visible;
+
+            string id = NormalizeId(troopId);
+            var troop = BrainrotHeroSkins.Character(id);
+            return troop == null ? !BrainrotSubModule.ReplacementConfig.HidesMount(id) :
+                !BrainrotHiddenMount.AppliesTo(troop);
         }
 
         private static FieldInfo RequireField(Type type, string name)
@@ -395,7 +434,7 @@ namespace Brainrot
             {
                 string id = characterId.GetValue(__instance) as string;
                 Hero hero = BrainrotHeroSkins.Character(id)?.HeroObject;
-                if (hero?.IsLord != true && !BrainrotHeroSkins.Eligible(hero))
+                if (hero == null)
                 {
                     if (HeroRefreshes.Remove(__instance)) visualsDirty.SetValue(__instance, true);
                     return;

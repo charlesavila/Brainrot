@@ -13,6 +13,7 @@ namespace Brainrot
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> displayNames =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> hiddenMounts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         internal readonly HashSet<string> CharacterIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         internal IReadOnlyDictionary<string, string> DisplayNames => displayNames;
@@ -74,6 +75,8 @@ namespace Brainrot
 
                 string itemId = characterId + CostumeSuffix;
                 config.replacements.Add(troopId, itemId);
+                if (bool.TryParse(element.GetAttribute("hide_mount"), out bool hideMount) && hideMount)
+                    config.hiddenMounts.Add(troopId);
                 string displayName = element.GetAttribute("display_name").Trim();
                 if (displayName.Length > 0) config.displayNames.Add(troopId, displayName);
                 Debug.Print("Brainrot: loaded character " + characterId + " with mesh " + meshName +
@@ -87,6 +90,8 @@ namespace Brainrot
         {
             return replacements.TryGetValue(troopId, out itemId);
         }
+
+        internal bool HidesMount(string troopId) => hiddenMounts.Contains(troopId);
 
         internal static string FindConfigPath(string fileName)
         {

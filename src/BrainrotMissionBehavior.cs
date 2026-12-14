@@ -16,6 +16,7 @@ namespace Brainrot
         {
             base.OnAgentBuild(agent, banner);
             if (agent?.Character?.IsHero == true) heroAppearances[agent] = Appearance(agent);
+            if (BrainrotHiddenMount.AppliesTo(agent?.Character)) agent.AddComponent(new BrainrotHiddenMount(agent));
         }
 
         private static string Appearance(Agent agent)

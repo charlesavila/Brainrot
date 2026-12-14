@@ -61,6 +61,7 @@ namespace Brainrot
                 BrainrotAgentBodyRenderer.Install();
                 BrainrotEncyclopediaPreview.Install();
                 BrainrotCampaignMapVisuals.Install();
+                BrainrotWeddingPreview.Install();
             }
             catch (Exception exception)
             {
@@ -84,6 +85,7 @@ namespace Brainrot
         protected override void OnSubModuleUnloaded()
         {
             BrainrotTroopNames.Uninstall();
+            BrainrotWeddingPreview.Uninstall();
             BrainrotCampaignMapVisuals.Uninstall();
             BrainrotEncyclopediaPreview.Uninstall();
             BrainrotAgentBodyRenderer.Uninstall();

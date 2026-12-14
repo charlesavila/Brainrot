@@ -3,11 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
 using TaleWorlds.CampaignSystem.Party;
 using TaleWorlds.Core;
 using TaleWorlds.MountAndBlade;
+using TaleWorlds.MountAndBlade.View;
 
 namespace Brainrot
 {
@@ -15,6 +17,9 @@ namespace Brainrot
     {
         private const string HarmonyId = "Brainrot.CampaignMapVisuals";
         private static Harmony harmony;
+        private static PropertyInfo iconMountVisuals;
+        private static readonly ConditionalWeakTable<object, AgentVisuals> HiddenIconMounts =
+            new ConditionalWeakTable<object, AgentVisuals>();
 
         internal static void Install()
         {
@@ -31,6 +36,10 @@ namespace Brainrot
                 ?? throw new TypeLoadException("MobilePartyVisualHelper was not found.");
             MethodInfo createRider = AccessTools.DeclaredMethod(partyVisuals, "GetHumanAgentPartyVisual")
                 ?? throw new MissingMethodException(partyVisuals.FullName, "GetHumanAgentPartyVisual");
+            Type partyIcon = AccessTools.TypeByName("SandBox.View.Map.Visuals.MobilePartyVisual")
+                ?? throw new TypeLoadException("MobilePartyVisual was not found.");
+            iconMountVisuals = AccessTools.DeclaredProperty(partyIcon, "MountAgentVisuals")
+                ?? throw new MissingMemberException(partyIcon.FullName, "MountAgentVisuals");
             harmony = new Harmony(HarmonyId);
             try
             {
@@ -39,6 +48,11 @@ namespace Brainrot
                 harmony.Patch(createRider, transpiler: transpiler);
                 harmony.Patch(spawnBodyguard, transpiler: new HarmonyMethod(
                     typeof(BrainrotCampaignMapVisuals), nameof(AddBodyguardCostume)));
+                harmony.Patch(AccessTools.DeclaredMethod(partyIcon, "AddCharacterToPartyIcon"),
+                    postfix: new HarmonyMethod(typeof(BrainrotCampaignMapVisuals), nameof(HidePartyIconMount)));
+                var keepMountHidden = new HarmonyMethod(typeof(BrainrotCampaignMapVisuals), nameof(KeepPartyIconMountHidden));
+                harmony.Patch(AccessTools.DeclaredMethod(partyIcon, "OnStartup"), postfix: keepMountHidden);
+                harmony.Patch(AccessTools.DeclaredMethod(partyIcon, "TickFadingState"), postfix: keepMountHidden);
                 BrainrotPreviewLog.Write("Campaign map party and conversation appearance hooks installed.");
             }
             catch
@@ -46,6 +60,23 @@ namespace Brainrot
                 Uninstall();
                 throw;
             }
+        }
+
+        private static void HidePartyIconMount(object __instance, [HarmonyArgument(1)] CharacterObject rider)
+        {
+            HiddenIconMounts.Remove(__instance);
+            if (!BrainrotHiddenMount.AppliesTo(rider) ||
+                !(iconMountVisuals.GetValue(__instance) is AgentVisuals mount)) return;
+
+            mount.SetVisible(false);
+            HiddenIconMounts.Add(__instance, mount);
+        }
+
+        private static void KeepPartyIconMountHidden(object __instance)
+        {
+            if (!HiddenIconMounts.TryGetValue(__instance, out AgentVisuals mount)) return;
+            if (ReferenceEquals(iconMountVisuals.GetValue(__instance), mount)) mount.SetVisible(false);
+            else HiddenIconMounts.Remove(__instance);
         }
 
         internal static void Uninstall()
