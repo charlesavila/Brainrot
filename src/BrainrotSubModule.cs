@@ -1,4 +1,5 @@
 using System;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Library;
 using TaleWorlds.MountAndBlade;
@@ -43,6 +44,12 @@ namespace Brainrot
             TryInstallPreview();
         }
 
+        public override void OnAfterGameInitializationFinished(Game game, object starterObject)
+        {
+            base.OnAfterGameInitializationFinished(game, starterObject);
+            if (game.GameType is Campaign) BrainrotHeroSkins.InitializeCampaign();
+        }
+
         private static void TryInstallPreview()
         {
             TryInstallTroopNames();
@@ -53,6 +60,7 @@ namespace Brainrot
                 BrainrotSkinSelector.Install();
                 BrainrotAgentBodyRenderer.Install();
                 BrainrotEncyclopediaPreview.Install();
+                BrainrotCampaignMapVisuals.Install();
             }
             catch (Exception exception)
             {
@@ -76,6 +84,7 @@ namespace Brainrot
         protected override void OnSubModuleUnloaded()
         {
             BrainrotTroopNames.Uninstall();
+            BrainrotCampaignMapVisuals.Uninstall();
             BrainrotEncyclopediaPreview.Uninstall();
             BrainrotAgentBodyRenderer.Uninstall();
             BrainrotSkinSelector.Uninstall();

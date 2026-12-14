@@ -14,6 +14,8 @@ namespace Brainrot
         [DataMember(Order = 0)] public int Version = 1;
         [DataMember(Order = 1)] public string CampaignId;
         [DataMember(Order = 2)] public Dictionary<string, string> Heroes = new Dictionary<string, string>();
+        [DataMember(Order = 3, EmitDefaultValue = false)]
+        public Dictionary<string, string> Automatic = new Dictionary<string, string>();
 
         internal static string FilePath(string directory, string campaignId)
         {
@@ -32,6 +34,7 @@ namespace Brainrot
                 var result = (HeroSkinPreferences)new DataContractJsonSerializer(typeof(HeroSkinPreferences)).ReadObject(stream);
                 if (result == null || result.Version != 1 || result.CampaignId != campaignId || result.Heroes == null)
                     throw new InvalidDataException("Unrecognized or mismatched skin preferences.");
+                if (result.Automatic == null) result.Automatic = new Dictionary<string, string>();
                 return result;
             }
         }

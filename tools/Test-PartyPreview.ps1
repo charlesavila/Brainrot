@@ -42,7 +42,7 @@ try {
             'TaleWorlds.Core.ViewModelCollection', 'TaleWorlds.Localization',
             'TaleWorlds.Engine.GauntletUI', 'TaleWorlds.GauntletUI', 'TaleWorlds.ScreenSystem',
             'TaleWorlds.DotNet', 'TaleWorlds.Engine', 'TaleWorlds.MountAndBlade',
-            'TaleWorlds.MountAndBlade.View', 'SandBox.GauntletUI', '0Harmony', 'Brainrot')) {
+            'TaleWorlds.MountAndBlade.View', 'SandBox.View', 'SandBox.GauntletUI', '0Harmony', 'Brainrot')) {
         foreach ($directory in $assemblyDirectories) {
             $candidate = Join-Path $directory ($name + '.dll')
             if (Test-Path -LiteralPath $candidate) {
@@ -66,6 +66,8 @@ using System.Runtime.Serialization;
 using System.Xml;
 using HarmonyLib;
 using TaleWorlds.CampaignSystem;
+using TaleWorlds.CampaignSystem.Party;
+using TaleWorlds.CampaignSystem.Party.PartyComponents;
 using TaleWorlds.CampaignSystem.ViewModelCollection;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Items;
 using TaleWorlds.CampaignSystem.ViewModelCollection.Encyclopedia.Pages;
@@ -86,6 +88,7 @@ public static class BrainrotPreviewChecks
 {
     private static readonly Type Preview = Assembly.Load("Brainrot").GetType("Brainrot.BrainrotPartyPreview", true);
     private static readonly Type EncyclopediaPreview = Preview.Assembly.GetType("Brainrot.BrainrotEncyclopediaPreview", true);
+    private static readonly Type MapVisuals = Preview.Assembly.GetType("Brainrot.BrainrotCampaignMapVisuals", true);
     private static readonly Type Portraits = Assembly.Load("Brainrot").GetType("Brainrot.BrainrotTroopPortraits", true);
     private static readonly Type Selector = Assembly.Load("Brainrot").GetType("Brainrot.BrainrotSkinSelector", true);
     private static readonly Type Renderer = Assembly.Load("Brainrot").GetType("Brainrot.BrainrotAgentBodyRenderer", true);
@@ -138,10 +141,20 @@ public static class BrainrotPreviewChecks
 
     private static bool AcceptSkinFixture(ref bool __result) { __result = true; return false; }
     private static bool FailSkinSave;
-    private static bool FakeSkinSave()
+    private static string SkinFixtureDirectory;
+    private static TaleWorlds.Library.MBReadOnlyList<Hero> AliveHeroFixtures;
+
+    private static bool GetAliveHeroFixtures(ref TaleWorlds.Library.MBReadOnlyList<Hero> __result)
+    {
+        __result = AliveHeroFixtures;
+        return false;
+    }
+
+    private static bool RedirectSkinSave(ref string directory)
     {
         if (FailSkinSave) throw new IOException("Simulated preferences write failure");
-        return false;
+        directory = SkinFixtureDirectory;
+        return true;
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -272,8 +285,9 @@ public static class BrainrotPreviewChecks
             Game previousGame = Game.Current;
             Campaign previousCampaign = Campaign.Current;
             var mocks = new Harmony("Brainrot.PreviewChecks.SkinState");
+            SkinFixtureDirectory = directory;
             mocks.Patch(AccessTools.Method(skins, "EnsureCampaign"), prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "AcceptSkinFixture"));
-            mocks.Patch(save, prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "FakeSkinSave"));
+            mocks.Patch(save, prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "RedirectSkinSave"));
             try
             {
                 choices["player"] = "shrek";
@@ -365,10 +379,12 @@ public static class BrainrotPreviewChecks
                 sync.Invoke(viewModel, new object[] { outsider });
                 Check(!(bool)visible.GetValue(viewModel, null), "A noble from another clan has no skin selector");
                 ((TaleWorlds.Library.ViewModel)viewModel).OnFinalize();
+                RunAutomaticSkinChecks(player, companion, brother, outsider, mocks);
             }
             finally
             {
                 FailSkinSave = false;
+                SkinFixtureDirectory = null;
                 mocks.UnpatchAll(mocks.Id);
                 prefsField.SetValue(null, previousPrefs);
                 pendingField.SetValue(null, previousPending);
@@ -423,6 +439,191 @@ public static class BrainrotPreviewChecks
         {
             foreach (string file in Directory.GetFiles(directory)) File.Delete(file);
             Directory.Delete(directory);
+        }
+    }
+
+    private static void RunAutomaticSkinChecks(Hero player, Hero companion, Hero brother, Hero outsider, Harmony mocks)
+    {
+        Type skins = Preview.Assembly.GetType("Brainrot.BrainrotHeroSkins", true);
+        Type store = Preview.Assembly.GetType("Brainrot.HeroSkinPreferences", true);
+        var preferences = AccessTools.Field(skins, "preferences");
+        var assignedField = store.GetField("Automatic");
+        var load = store.GetMethod("Load", Hidden);
+        string campaignId = (string)store.GetField("CampaignId").GetValue(preferences.GetValue(null));
+        string legacy = (string)store.GetMethod("FilePath", Hidden).Invoke(null, new object[] { SkinFixtureDirectory, "legacy" });
+        File.WriteAllText(legacy, "{\"Version\":1,\"CampaignId\":\"legacy\",\"Heroes\":[{\"Key\":\"nathanos\",\"Value\":\"mike\"}]}");
+        var migrated = load.Invoke(null, new object[] { SkinFixtureDirectory, "legacy" });
+        Check(((Dictionary<string, string>)assignedField.GetValue(migrated)).Count == 0 &&
+            ((Dictionary<string, string>)store.GetField("Heroes").GetValue(migrated))["nathanos"] == "mike",
+            "Existing preference files open with their manual skins and an empty automatic roster");
+
+        var previousManager = MBObjectManager.Instance;
+        var manager = MBObjectManager.Init();
+        try
+        {
+            mocks.Patch(AccessTools.DeclaredMethod(Preview, "TryProbeMesh"),
+                prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "MeshProbeFixture"));
+            manager.RegisterType<ItemObject>("Item", "Items", 2);
+            foreach (string id in new[] { "Uganda_Knuckles", "goku", "steve" })
+            {
+                var costume = new ItemObject(id + "_body_armor");
+                AccessTools.PropertySetter(typeof(ItemObject), "ItemComponent").Invoke(costume, new object[] { new ArmorComponent(costume) });
+                AccessTools.PropertySetter(typeof(ItemObject), "MultiMeshName").Invoke(costume, new object[] { id });
+                manager.RegisterObject(costume);
+            }
+            var culture = (CultureObject)FormatterServices.GetUninitializedObject(typeof(CultureObject));
+            var regularRoot = new CharacterObject { StringId = "khuzait_nomad" };
+            var nobleRoot = new CharacterObject { StringId = "khuzait_noble_son" };
+            AccessTools.PropertySetter(typeof(CultureObject), "BasicTroop").Invoke(culture, new object[] { regularRoot });
+            AccessTools.PropertySetter(typeof(CultureObject), "EliteBasicTroop").Invoke(culture, new object[] { nobleRoot });
+            var otherCulture = (CultureObject)FormatterServices.GetUninitializedObject(typeof(CultureObject));
+            AccessTools.PropertySetter(typeof(CultureObject), "BasicTroop").Invoke(otherCulture,
+                new object[] { new CharacterObject { StringId = "vlandian_recruit" } });
+            var lordOccupation = AccessTools.PropertySetter(typeof(Hero), "Occupation");
+            lordOccupation.Invoke(brother, new object[] { Occupation.Lord });
+            lordOccupation.Invoke(outsider, new object[] { Occupation.Lord });
+            brother.Culture = culture;
+            outsider.Culture = culture;
+
+            var pool = (List<string>)AccessTools.DeclaredMethod(skins, "BuildCultureSkins").Invoke(null, new object[] { culture });
+            Check(pool.SequenceEqual(new[] { "Uganda_Knuckles", "goku" }),
+                "Both native trees contribute skins and another culture's skin is excluded");
+            AliveHeroFixtures = new TaleWorlds.Library.MBReadOnlyList<Hero>(new[] { player, companion, brother, outsider });
+            mocks.Patch(AccessTools.PropertyGetter(typeof(Hero), "AllAliveHeroes"),
+                prefix: new HarmonyMethod(typeof(BrainrotPreviewChecks), "GetAliveHeroFixtures"));
+            skins.GetMethod("InitializeCampaign", Hidden).Invoke(null, null);
+            var initial = load.Invoke(null, new object[] { SkinFixtureDirectory, campaignId });
+            var assignments = (Dictionary<string, string>)assignedField.GetValue(initial);
+            Check(assignments.Count == 2 && assignments.ContainsKey(brother.StringId) &&
+                assignments.ContainsKey(outsider.StringId),
+                "Campaign initialization assigns and saves existing nobles before their first preview");
+            var select = skins.GetMethod("Selection", Hidden);
+            string outsiderSkin = (string)select.Invoke(null, new object[] { outsider });
+            var automatic = skins.GetMethod("AutomaticSelection", Hidden);
+            string brotherSkin = (string)automatic.Invoke(null, new object[] { brother });
+            Check(pool.Contains(outsiderSkin) && pool.Contains(brotherSkin) &&
+                automatic.Invoke(null, new object[] { companion }) == null,
+                "Nobles in either clan receive culture-specific skins and companions retain manual choices");
+            Check((string)select.Invoke(null, new object[] { brother }) == "shrek",
+                "An existing manual choice takes priority over the new automatic assignment");
+
+            var newNoble = (Hero)FormatterServices.GetUninitializedObject(typeof(Hero));
+            newNoble.StringId = "new_noble";
+            newNoble.Culture = otherCulture;
+            lordOccupation.Invoke(newNoble, new object[] { Occupation.Lord });
+            Check((string)select.Invoke(null, new object[] { newNoble }) == "steve",
+                "New nobles receive a skin from their own culture when first encountered");
+
+            var heroCharacter = new CharacterObject();
+            AccessTools.PropertySetter(typeof(CharacterObject), "HeroObject").Invoke(heroCharacter, new object[] { outsider });
+            object[] lookup = { heroCharacter, null };
+            Check((bool)skins.GetMethod("TryGetItem", Hidden).Invoke(null, lookup) &&
+                ((ItemObject)lookup[1]).StringId == outsiderSkin + "_body_armor",
+                "External nobles resolve their automatic costume through the shared renderer lookup");
+            var conversationGear = new Equipment();
+            var conversationArmor = new ItemObject("conversation_armor");
+            var conversationWeapon = new ItemObject("conversation_weapon");
+            conversationGear[EquipmentIndex.Body] = new EquipmentElement(conversationArmor);
+            conversationGear[EquipmentIndex.WeaponItemBeginSlot] = new EquipmentElement(conversationWeapon);
+            var getMapEquipment = AccessTools.DeclaredMethod(MapVisuals, "GetLeaderVisualEquipment");
+            var conversationVisual = (Equipment)getMapEquipment.Invoke(null, new object[] { conversationGear, heroCharacter, true });
+            Check(ReferenceEquals(conversationVisual[EquipmentIndex.Body].Item, lookup[1]) &&
+                ReferenceEquals(conversationVisual[EquipmentIndex.WeaponItemBeginSlot].Item, conversationWeapon) &&
+                ReferenceEquals(conversationGear[EquipmentIndex.Body].Item, conversationArmor),
+                "Map conversations use the assigned noble costume while preserving the original outfit and weapon");
+            Check(ReferenceEquals(getMapEquipment.Invoke(null, new object[] { conversationGear, new CharacterObject(), true }),
+                conversationGear), "Map conversations keep native equipment when the speaker has no assigned skin");
+            var horse = new ItemObject("map_horse");
+            var harness = new ItemObject("map_harness");
+            conversationGear[EquipmentIndex.Horse] = new EquipmentElement(horse);
+            conversationGear[EquipmentIndex.HorseHarness] = new EquipmentElement(harness);
+            var riderVisual = (Equipment)getMapEquipment.Invoke(null, new object[] { conversationGear, heroCharacter, false });
+            Check(ReferenceEquals(riderVisual[EquipmentIndex.Body].Item, lookup[1]) &&
+                ReferenceEquals(riderVisual[EquipmentIndex.Horse].Item, horse) &&
+                ReferenceEquals(riderVisual[EquipmentIndex.HorseHarness].Item, harness) &&
+                ReferenceEquals(conversationGear[EquipmentIndex.Body].Item, conversationArmor),
+                "The campaign map rider uses the noble's skin and keeps the native horse and harness");
+
+            var recovered = load.Invoke(null, new object[] { SkinFixtureDirectory, campaignId });
+            preferences.SetValue(null, recovered);
+            outsider.Culture = otherCulture;
+            Check((string)select.Invoke(null, new object[] { outsider }) == outsiderSkin,
+                "A noble's original assignment survives reloading even if their culture changes");
+
+            Type skinType = skins.GetNestedType("Skin", BindingFlags.NonPublic);
+            var options = (IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(skinType));
+            foreach (string id in new[] { "mike", "goku", "Uganda_Knuckles" })
+            {
+                object skin = Activator.CreateInstance(skinType, true);
+                AccessTools.Field(skinType, "Id").SetValue(skin, id);
+                AccessTools.Field(skinType, "Name").SetValue(skin, id);
+                options.Add(skin);
+            }
+            Type vmType = Preview.Assembly.GetType("Brainrot.BrainrotSkinSelectorVM", true);
+            var view = (Brainrot.BrainrotSkinSelectorVM)Activator.CreateInstance(vmType,
+                BindingFlags.NonPublic | BindingFlags.Instance, null, new object[] { options }, null);
+            skins.GetMethod("Begin", Hidden).Invoke(null, null);
+            vmType.GetMethod("Sync", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(view, new object[] { brother });
+            Check(view.IsVisible && view.SkinSelector.ItemList.Count == 5, "Clan nobles have automatic and manual inventory options");
+            view.SkinSelector.SelectedIndex = 1;
+            Check((string)select.Invoke(null, new object[] { brother }) == brotherSkin,
+                "Selecting Automatic restores the original noble skin during the inventory preview");
+            view.SkinSelector.SelectedIndex = 0;
+            Check(select.Invoke(null, new object[] { brother }) == null, "Default appearance still shows native equipment");
+            view.SkinSelector.SelectedIndex = 2;
+            skins.GetMethod("Commit", Hidden).Invoke(null, null);
+            skins.GetMethod("End", Hidden).Invoke(null, null);
+            recovered = load.Invoke(null, new object[] { SkinFixtureDirectory, campaignId });
+            preferences.SetValue(null, recovered);
+            Check((string)select.Invoke(null, new object[] { brother }) == "mike" &&
+                (string)automatic.Invoke(null, new object[] { brother }) == brotherSkin &&
+                (string)select.Invoke(null, new object[] { player }) == "luigi" &&
+                (string)select.Invoke(null, new object[] { companion }) == "mike",
+                "A confirmed clan override and the original automatic assignment both survive reloading");
+            view.OnFinalize();
+            RunMapRiderRefreshCheck(player, conversationGear, skins);
+        }
+        finally
+        {
+            AliveHeroFixtures = null;
+            AccessTools.PropertySetter(typeof(MBObjectManager), "Instance").Invoke(null, new object[] { previousManager });
+            ((IDictionary)AccessTools.Field(skins, "CultureSkins").GetValue(null)).Clear();
+        }
+    }
+
+    private static void RunMapRiderRefreshCheck(Hero player, Equipment equipment, Type skins)
+    {
+        var mobileParty = (MobileParty)FormatterServices.GetUninitializedObject(typeof(MobileParty));
+        var partyComponent = (LordPartyComponent)FormatterServices.GetUninitializedObject(typeof(LordPartyComponent));
+        var party = (PartyBase)FormatterServices.GetUninitializedObject(typeof(PartyBase));
+        var originalParty = player.PartyBelongedTo;
+        var originalObjects = Campaign.Current.CampaignObjectManager;
+        var objects = new CampaignObjectManager();
+        objects.AliveHeroes.Add(player);
+        AccessTools.DeclaredMethod(typeof(CampaignObjectManager), "InitializeManagerObjectLists").Invoke(objects, null);
+        AccessTools.PropertySetter(typeof(Campaign), "CampaignObjectManager").Invoke(Campaign.Current, new object[] { objects });
+        AccessTools.Field(typeof(LordPartyComponent), "_leader").SetValue(partyComponent, player);
+        AccessTools.Field(typeof(MobileParty), "_partyComponent").SetValue(mobileParty, partyComponent);
+        AccessTools.PropertySetter(typeof(MobileParty), "Party").Invoke(mobileParty, new object[] { party });
+        AccessTools.Field(typeof(Hero), "_partyBelongedTo").SetValue(player, mobileParty);
+        try
+        {
+            skins.GetMethod("Begin", Hidden).Invoke(null, null);
+            skins.GetMethod("Choose", Hidden).Invoke(null, new object[] { player, "goku" });
+            Check(!party.IsVisualDirty, "A pending inventory choice leaves the current map figure intact");
+            skins.GetMethod("Commit", Hidden).Invoke(null, null);
+            skins.GetMethod("End", Hidden).Invoke(null, null);
+            Check(party.IsVisualDirty, "Confirming the player skin queues the native map figure refresh");
+            var rider = (Equipment)AccessTools.DeclaredMethod(MapVisuals, "GetLeaderVisualEquipment").Invoke(null,
+                new object[] { equipment, CharacterObject.PlayerCharacter, false });
+            Check(rider[EquipmentIndex.Body].Item.StringId == "goku_body_armor" &&
+                ReferenceEquals(rider[EquipmentIndex.Horse].Item, equipment[EquipmentIndex.Horse].Item),
+                "The refreshed player rider uses the confirmed costume and keeps the same horse");
+        }
+        finally
+        {
+            AccessTools.Field(typeof(Hero), "_partyBelongedTo").SetValue(player, originalParty);
+            AccessTools.PropertySetter(typeof(Campaign), "CampaignObjectManager").Invoke(Campaign.Current, new object[] { originalObjects });
         }
     }
 
@@ -670,6 +871,7 @@ public static class BrainrotPreviewChecks
             SimulatedActionCount = 0;
             Preview.GetMethod("Install", Hidden).Invoke(null, null);
             EncyclopediaPreview.GetMethod("Install", Hidden).Invoke(null, null);
+            MapVisuals.GetMethod("Install", Hidden).Invoke(null, null);
             Portraits.GetMethod("Install", Hidden).Invoke(null, null);
             Selector.GetMethod("Install", Hidden).Invoke(null, null);
             Renderer.GetMethod("Install", Hidden).Invoke(null, null);
@@ -677,6 +879,8 @@ public static class BrainrotPreviewChecks
                 "Empty native action table prevents every preview hook from being installed");
             Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.EncyclopediaPreview")),
                 "Encyclopedia preview hooks wait for the native preview readiness checks");
+            Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.CampaignMapVisuals")),
+                "Campaign map visual hooks wait for the native preview readiness checks");
             Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.TroopPortraits")),
                 "Portrait hooks also wait for the preview startup readiness checks");
             Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.HeroSkinSelector")),
@@ -687,6 +891,7 @@ public static class BrainrotPreviewChecks
             SimulatedActionCount = 5000;
             Preview.GetMethod("Install", Hidden).Invoke(null, null);
             EncyclopediaPreview.GetMethod("Install", Hidden).Invoke(null, null);
+            MapVisuals.GetMethod("Install", Hidden).Invoke(null, null);
             Portraits.GetMethod("Install", Hidden).Invoke(null, null);
             Selector.GetMethod("Install", Hidden).Invoke(null, null);
             Renderer.GetMethod("Install", Hidden).Invoke(null, null);
@@ -702,6 +907,21 @@ public static class BrainrotPreviewChecks
                 Check(patches != null && patches.Owners.Contains("Brainrot.PartyPreview"),
                     "Harmony installed the hook on the real " + name + " method");
             }
+            var conversationLeader = AccessTools.DeclaredMethod(AccessTools.TypeByName("SandBox.View.Map.MapConversationTableau"),
+                "SpawnOpponentLeader");
+            var partyRider = AccessTools.DeclaredMethod(AccessTools.TypeByName("SandBox.View.SandBoxViewHelpers+MobilePartyVisualHelper"),
+                "GetHumanAgentPartyVisual");
+            var getLeaderGear = AccessTools.DeclaredMethod(MapVisuals, "GetLeaderVisualEquipment");
+            foreach (var target in new[] { conversationLeader, partyRider })
+            {
+                var instructions = PatchProcessor.GetCurrentInstructions(target);
+                int selectGear = instructions.FindIndex(code => code.Calls(getLeaderGear));
+                Check(selectGear >= 3 &&
+                    instructions[selectGear - 3].Calls(AccessTools.DeclaredMethod(typeof(Equipment), "Clone", new[] { typeof(bool) })) &&
+                    instructions[selectGear + 1].IsStloc() &&
+                    instructions.Count == PatchProcessor.GetOriginalInstructions(target).Count + 3,
+                    "The campaign map uses the costume when building " + target.Name);
+            }
 
             var characterFactory = AccessTools.DeclaredMethod(typeof(CharacterCode), "CreateFrom",
                 new[] { typeof(BasicCharacterObject), typeof(Equipment) });
@@ -711,6 +931,9 @@ public static class BrainrotPreviewChecks
                 "Troop-tree portrait hook is installed on the shared native character-code factory");
             Check(Harmony.GetPatchInfo(partyFactory).Owners.Contains("Brainrot.TroopPortraits"),
                 "Party list and upgrade portrait hook is installed on the actual party character-code factory");
+            var heroFactory = AccessTools.DeclaredMethod(typeof(CampaignUIHelper), "GetCharacterCode");
+            Check(Harmony.GetPatchInfo(heroFactory).Owners.Contains("Brainrot.TroopPortraits"),
+                "Campaign hero portraits use the same appearance lookup as battle and tableau visuals");
             var screenType = AccessTools.TypeByName("SandBox.GauntletUI.GauntletInventoryScreen");
             var logicType = typeof(Campaign).Assembly.GetType("TaleWorlds.CampaignSystem.Inventory.InventoryLogic");
             foreach (var target in new[] { AccessTools.DeclaredMethod(screenType, "OnFrameTick"),
@@ -787,6 +1010,7 @@ public static class BrainrotPreviewChecks
         }
         finally
         {
+            MapVisuals.GetMethod("Uninstall", Hidden).Invoke(null, null);
             EncyclopediaPreview.GetMethod("Uninstall", Hidden).Invoke(null, null);
             Renderer.GetMethod("Uninstall", Hidden).Invoke(null, null);
             Selector.GetMethod("Uninstall", Hidden).Invoke(null, null);
@@ -798,6 +1022,8 @@ public static class BrainrotPreviewChecks
             "Unloading removes Brainrot preview hooks");
         Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.EncyclopediaPreview")),
             "Unloading removes encyclopedia preview hooks");
+        Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.CampaignMapVisuals")),
+            "Unloading removes campaign map visual hooks");
         Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.TroopPortraits")),
             "Unloading removes Brainrot portrait hooks");
         Check(!Harmony.GetAllPatchedMethods().Any(method => Harmony.GetPatchInfo(method).Owners.Contains("Brainrot.HeroSkinSelector")),

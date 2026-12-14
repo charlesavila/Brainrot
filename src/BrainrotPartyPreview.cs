@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using TaleWorlds.CampaignSystem;
 using TaleWorlds.Core;
 using TaleWorlds.Engine;
 using TaleWorlds.MountAndBlade;
@@ -335,7 +336,12 @@ namespace Brainrot
             try
             {
                 string id = characterId.GetValue(__instance) as string;
-                if (!BrainrotHeroSkins.Eligible(BrainrotHeroSkins.Character(id)?.HeroObject)) return;
+                Hero hero = BrainrotHeroSkins.Character(id)?.HeroObject;
+                if (hero?.IsLord != true && !BrainrotHeroSkins.Eligible(hero))
+                {
+                    if (HeroRefreshes.Remove(__instance)) visualsDirty.SetValue(__instance, true);
+                    return;
+                }
                 var state = HeroRefreshes.GetValue(__instance, _ => new HeroRefresh());
                 if (state.Id == id && state.Revision == BrainrotHeroSkins.Revision) return;
                 state.Id = id;
@@ -351,7 +357,7 @@ namespace Brainrot
             try
             {
                 if (!IsSelectedPartyTableau(build.TroopId) &&
-                    !BrainrotHeroSkins.Eligible(BrainrotHeroSkins.Character(build.TroopId)?.HeroObject))
+                    !string.Equals(characterId.GetValue(__instance) as string, build.TroopId, StringComparison.Ordinal))
                 {
                     Pending.Remove(__instance);
                     return;

@@ -19,6 +19,7 @@ namespace Brainrot
         private bool suppress;
         private SelectorVM<SelectorItemVM> selector;
         private bool visible;
+        private int firstSkinIndex;
 
         internal BrainrotSkinSelectorVM() : this(BrainrotHeroSkins.Available()) { }
 
@@ -46,13 +47,22 @@ namespace Brainrot
             if (hero == selected && revision == BrainrotHeroSkins.Revision) return;
             hero = selected;
             IsVisible = BrainrotHeroSkins.Eligible(hero);
-            string key = BrainrotHeroSkins.Selection(hero);
-            int index = skins.FindIndex(s => s.Id == key) + 1;
+            string automatic = IsVisible ? BrainrotHeroSkins.AutomaticSelection(hero) : null;
+            string key = BrainrotHeroSkins.ManualSelection(hero);
+            var labels = new List<string> { "Default appearance" };
+            if (automatic != null)
+            {
+                var skin = skins.Find(s => string.Equals(s.Id, automatic, StringComparison.OrdinalIgnoreCase));
+                labels.Add(skin == null ? "Automatic appearance" : "Automatic (" + skin.Name + ")");
+            }
+            firstSkinIndex = labels.Count;
+            int skinIndex = skins.FindIndex(s => string.Equals(s.Id, key, StringComparison.OrdinalIgnoreCase));
+            int index = skinIndex >= 0 ? firstSkinIndex + skinIndex : automatic != null && key == null ? 1 : 0;
+            labels.AddRange(skins.Select(s => s.Name));
             suppress = true;
             try
             {
-                SkinSelector = new SelectorVM<SelectorItemVM>(
-                    new[] { "Default appearance" }.Concat(skins.Select(s => s.Name)), index, OnSelected);
+                SkinSelector = new SelectorVM<SelectorItemVM>(labels, index, OnSelected);
             }
             finally { suppress = false; }
             revision = BrainrotHeroSkins.Revision;
@@ -60,8 +70,9 @@ namespace Brainrot
 
         private void OnSelected(SelectorVM<SelectorItemVM> selection)
         {
-            if (suppress || !IsVisible || selection.SelectedIndex < 0 || selection.SelectedIndex > skins.Count) return;
-            string key = selection.SelectedIndex == 0 ? null : skins[selection.SelectedIndex - 1].Id;
+            int index = selection.SelectedIndex;
+            if (suppress || !IsVisible || index < 0 || index >= firstSkinIndex + skins.Count) return;
+            string key = index == 0 ? string.Empty : index < firstSkinIndex ? null : skins[index - firstSkinIndex].Id;
             BrainrotHeroSkins.Choose(hero, key);
             revision = BrainrotHeroSkins.Revision;
         }

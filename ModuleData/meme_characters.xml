@@ -2,7 +2,7 @@
 <Items>
   <Item id="shrek_body_armor"
         name="Shrek Costume"
-        mesh="Shrek"
+        mesh="shreknew"
         culture="Culture.empire"
         weight="5"
         appearance="1"

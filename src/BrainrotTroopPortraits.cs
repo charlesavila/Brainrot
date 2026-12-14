@@ -44,6 +44,8 @@ namespace Brainrot
                 var postfix = new HarmonyMethod(typeof(BrainrotTroopPortraits), nameof(AfterCharacterCode));
                 harmony.Patch(characterFactory, postfix: postfix);
                 harmony.Patch(partyFactory, postfix: postfix);
+                harmony.Patch(RecruitmentPortraitFactory,
+                    postfix: new HarmonyMethod(typeof(BrainrotTroopPortraits), nameof(AfterCampaignHeroCode)));
                 var recruitCard = AccessTools.DeclaredConstructor(typeof(RecruitVolunteerTroopVM), new[]
                 {
                     typeof(RecruitVolunteerVM), typeof(CharacterObject), typeof(int),
@@ -51,7 +53,7 @@ namespace Brainrot
                 });
                 harmony.Patch(recruitCard,
                     transpiler: new HarmonyMethod(typeof(BrainrotTroopPortraits), nameof(ReplaceRecruitmentPortrait)));
-                BrainrotPreviewLog.Write("Portrait hooks installed for troop trees, party and upgrade lists, and recruitment cards.");
+                BrainrotPreviewLog.Write("Portrait hooks installed for troops, recruitment cards and campaign heroes.");
             }
             catch
             {
@@ -76,8 +78,16 @@ namespace Brainrot
         private static CharacterCode CreateRecruitmentPortrait(CharacterObject character, bool useCivilian)
         {
             CharacterCode code = CampaignUIHelper.GetCharacterCode(character, useCivilian);
-            AfterCharacterCode(character, RecruitmentPortraitFactory, ref code);
+            if (character?.IsHero == false)
+                AfterCharacterCode(character, RecruitmentPortraitFactory, ref code);
             return code;
+        }
+
+        private static void AfterCampaignHeroCode(CharacterObject character, MethodBase __originalMethod,
+            ref CharacterCode __result)
+        {
+            if (character?.IsHero == true)
+                AfterCharacterCode(character, __originalMethod, ref __result);
         }
 
         private static void AfterCharacterCode([HarmonyArgument(0)] BasicCharacterObject character,

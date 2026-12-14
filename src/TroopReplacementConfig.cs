@@ -8,6 +8,7 @@ namespace Brainrot
 {
     public sealed class TroopReplacementConfig
     {
+        internal const string CostumeSuffix = "_body_armor";
         private readonly Dictionary<string, string> replacements =
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, string> displayNames =
@@ -68,7 +69,7 @@ namespace Brainrot
                     continue;
                 }
 
-                string itemId = characterId + "_body_armor";
+                string itemId = characterId + CostumeSuffix;
                 config.replacements.Add(troopId, itemId);
                 string displayName = element.GetAttribute("display_name").Trim();
                 if (displayName.Length > 0) config.displayNames.Add(troopId, displayName);
